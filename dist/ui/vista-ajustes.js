@@ -213,7 +213,25 @@ export function montarAjustes(ctx, nav) {
         if (d["accion"] === "login") {
             aviso("Abriendo Google…");
             void iniciarSesionGoogle().catch((e) => {
-                aviso(e instanceof Error && /popup/i.test(e.message) ? "El navegador bloqueó la ventana de Google." : "No se pudo iniciar sesión.");
+                // Mostramos el CÓDIGO real de Firebase (auth/…): un mensaje genérico
+                // obliga a diagnosticar a ciegas. El código dice exactamente qué mirar.
+                const err = e;
+                const codigo = err?.code ?? "";
+                if (/popup-blocked|popup_blocked/i.test(codigo) || /popup/i.test(err?.message ?? "")) {
+                    aviso("El navegador bloqueó la ventana de Google.");
+                }
+                else if (/popup-closed|cancelled-popup/i.test(codigo)) {
+                    aviso("Se cerró la ventana de Google antes de terminar.");
+                }
+                else if (codigo === "auth/unauthorized-domain") {
+                    aviso("Este dominio no está autorizado en Firebase.");
+                }
+                else if (codigo === "auth/operation-not-allowed") {
+                    aviso("El acceso con Google no está habilitado en el proyecto.");
+                }
+                else {
+                    aviso(codigo ? `No se pudo entrar · ${codigo}` : "No se pudo iniciar sesión.");
+                }
             });
             return;
         }

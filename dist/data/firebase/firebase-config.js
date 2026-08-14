@@ -11,6 +11,8 @@
  */
 export const FIREBASE_CONFIG = {
     apiKey: "AIzaSyCkArATBebVHX0iggqBiknRq-VCZG6R1Oo",
+    // Dominio que sirve la página /__/auth/handler donde se completa el login.
+    // Existe un equivalente (<id>.web.app) por si algún día hiciera falta.
     authDomain: "base-f43ec.firebaseapp.com",
     projectId: "base-f43ec",
     storageBucket: "base-f43ec.firebasestorage.app",
