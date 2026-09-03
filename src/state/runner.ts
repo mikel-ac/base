@@ -14,11 +14,13 @@ import { Store } from "./store.js";
  * (el descanso se salta tras el último paso, o si restSec = 0).
  */
 
-export type FaseRunner = "prep" | "prep-principal" | "transicion-cal" | "trabajo" | "descanso" | "fin";
+export type FaseRunner = "prep" | "prep-principal" | "transicion-cal" | "trabajo" | "descanso" | "descanso-vuelta" | "fin";
 
 export interface PasoRunner {
   bloque: "calentamiento" | "principal";
   asignado: EjercicioAsignado;
+  /** Nº de vuelta (1..N) si la sesión es un circuito. */
+  vuelta?: number;
 }
 
 export interface RunnerState {
@@ -33,6 +35,14 @@ export interface RunnerState {
   prepPrincipalSec: number;
   /** Segundos de transición entre dos ejercicios de calentamiento. */
   transCalSec: number;
+  /** Total de vueltas del circuito (1 si no es circuito). */
+  vueltas: number;
+  /** Descanso entre vueltas, en segundos (0 si no es circuito). */
+  descansoVueltaSec: number;
+  /** En modo repeticiones no hay cuenta atrás: avanzas tú con "Hecho". */
+  modoRepeticiones: boolean;
+  /** Repeticiones por ejercicio en modo repeticiones. */
+  repeticiones: number;
   workSec: number;
   restSec: number;
 }
@@ -51,6 +61,7 @@ export type EfectoRunner =
   | "AVISO_DESCANSO"  // empieza un descanso
   | "AVISO_PREP_PRINCIPAL" // arranca la preparación previa al bloque principal
   | "AVISO_TRANS_CAL" // arranca la transición entre ejercicios de calentamiento
+  | "AVISO_DESCANSO_VUELTA" // se cierra una vuelta del circuito
   | "AVISO_FIN";      // fin de la sesión
 
 export interface PasoRunnerResultado {
@@ -60,9 +71,20 @@ export interface PasoRunnerResultado {
 
 /** Crea el estado inicial a partir de un plan generado. */
 export function crearRunner(plan: PlanSesion, prepSec = 10, prepPrincipalSec = 15, transCalSec = 5): RunnerState {
+  const circ = plan.circuito;
+  const vueltas = Math.max(1, circ?.vueltas ?? 1);
+  // Un circuito repite el bloque principal `vueltas` veces. Cada paso recuerda
+  // en qué vuelta está para poder mostrar "Vuelta 2 de 3" y meter el descanso
+  // largo justo al cerrar cada una.
+  const principalExpandido: PasoRunner[] = [];
+  for (let v = 1; v <= vueltas; v++) {
+    for (const a of plan.principal) {
+      principalExpandido.push({ bloque: "principal", asignado: a, vuelta: circ ? v : undefined });
+    }
+  }
   const pasos: PasoRunner[] = [
     ...plan.calentamiento.map((a): PasoRunner => ({ bloque: "calentamiento", asignado: a })),
-    ...plan.principal.map((a): PasoRunner => ({ bloque: "principal", asignado: a })),
+    ...principalExpandido,
   ];
   return {
     pasos,
@@ -73,15 +95,31 @@ export function crearRunner(plan: PlanSesion, prepSec = 10, prepPrincipalSec = 1
     prepSec,
     prepPrincipalSec,
     transCalSec,
+    vueltas,
+    descansoVueltaSec: circ?.descansoVueltaSec ?? 0,
+    modoRepeticiones: circ?.modo === "repeticiones",
+    repeticiones: circ?.repeticiones ?? 12,
     workSec: plan.cfg.workSec,
     restSec: plan.cfg.restSec,
   };
 }
 
 function aTrabajo(s: RunnerState, indice: number): PasoRunnerResultado {
+  // En modo repeticiones el cronómetro no manda: el paso se cierra cuando el
+  // usuario pulsa "Hecho". Dejamos restanteSec a 0 y el TICK no lo toca.
+  const esCircuitoReps = s.modoRepeticiones && s.pasos[indice]?.bloque === "principal";
   return {
-    estado: { ...s, indice, fase: "trabajo", restanteSec: s.workSec },
+    estado: { ...s, indice, fase: "trabajo", restanteSec: esCircuitoReps ? 0 : s.workSec },
     efectos: ["AVISO_TRABAJO"],
+  };
+}
+
+/** Descanso largo al cerrar una vuelta del circuito. */
+function aDescansoVuelta(s: RunnerState, indice: number): PasoRunnerResultado {
+  if (s.descansoVueltaSec <= 0) return aTrabajo(s, indice);
+  return {
+    estado: { ...s, indice, fase: "descanso-vuelta", restanteSec: s.descansoVueltaSec },
+    efectos: ["AVISO_DESCANSO_VUELTA"],
   };
 }
 
@@ -126,6 +164,8 @@ function siguienteFase(s: RunnerState): PasoRunnerResultado {
       return aTrabajo(s, s.indice);
     case "transicion-cal":
       return aTrabajo(s, s.indice);
+    case "descanso-vuelta":
+      return aTrabajo(s, s.indice);
     case "trabajo":
       if (esUltimo) return aFin(s);
       // Al cruzar al bloque principal se intercala la preparación larga.
@@ -133,6 +173,18 @@ function siguienteFase(s: RunnerState): PasoRunnerResultado {
       // Entre dos ejercicios de calentamiento: transición breve (cuenta atrás).
       if (s.pasos[s.indice]?.bloque === "calentamiento")
         return aTransCal(s, s.indice + 1);
+      // Cierre de vuelta: si el siguiente paso pertenece a otra vuelta, toca
+      // el descanso largo en vez del corto de entre ejercicios.
+      {
+        const actual = s.pasos[s.indice];
+        const proximo = s.pasos[s.indice + 1];
+        if (actual?.vuelta && proximo?.vuelta && proximo.vuelta !== actual.vuelta) {
+          return aDescansoVuelta(s, s.indice + 1);
+        }
+      }
+      // En modo repeticiones no hay descanso cronometrado entre ejercicios.
+      if (s.modoRepeticiones && s.pasos[s.indice]?.bloque === "principal")
+        return aTrabajo(s, s.indice + 1);
       if (s.restSec <= 0)
         return aTrabajo(s, s.indice + 1);
       return {
@@ -159,7 +211,7 @@ export function reducirRunner(s: RunnerState, ev: EventoRunner): PasoRunnerResul
     case "SALTAR": {
       // Desde prep o trabajo: pasa al siguiente ejercicio (o fin).
       // Desde descanso, prep-principal o transición: entra ya al que esperaba.
-      if (s.fase === "descanso" || s.fase === "prep-principal" || s.fase === "transicion-cal") return aTrabajo(s, s.indice);
+      if (s.fase === "descanso" || s.fase === "prep-principal" || s.fase === "transicion-cal" || s.fase === "descanso-vuelta") return aTrabajo(s, s.indice);
       const esUltimo = s.indice >= s.pasos.length - 1;
       if (s.fase === "trabajo" && esUltimo) return aFin(s);
       const proximo = s.fase === "prep" ? 0 : s.indice + 1;
@@ -169,6 +221,12 @@ export function reducirRunner(s: RunnerState, ev: EventoRunner): PasoRunnerResul
     }
     case "TICK": {
       if (s.pausado) return { estado: s, efectos: [] };
+      // Modo repeticiones: el ejercicio no se cierra por tiempo, sino cuando
+      // el usuario pulsa "Hecho". El reloj sigue latiendo (para el total de
+      // la sesión) pero no hace avanzar la fase.
+      if (s.modoRepeticiones && s.fase === "trabajo" && s.pasos[s.indice]?.bloque === "principal") {
+        return { estado: s, efectos: [] };
+      }
       const restante = s.restanteSec - 1;
       if (restante > 0) {
         // Cuenta atrás audible: tic en 3, 2 y 1, para seguir la sesión

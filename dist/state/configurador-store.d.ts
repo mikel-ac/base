@@ -34,6 +34,20 @@ export interface ConfiguradorState {
     durMin: number;
     workSec: number;
     restSec: number;
+    /** Circuito por vueltas en vez de sesión corrida. */
+    circuito: boolean;
+    /** Minutos que dura una vuelta. */
+    minutosPorVuelta: number;
+    /** Nº de vueltas. */
+    vueltas: number;
+    /** Descanso entre vueltas (segundos). */
+    descansoVueltaSec: number;
+    /** Enfoque de día del circuito (id de ENFOQUES_DIA). */
+    enfoqueId: string;
+    /** "tiempo" o "repeticiones". */
+    modoCircuito: "tiempo" | "repeticiones";
+    /** Repeticiones por ejercicio en modo repeticiones. */
+    repeticiones: number;
 }
 export declare class ConfiguradorStore extends Store<ConfiguradorState> {
     constructor();
@@ -46,6 +60,16 @@ export declare class ConfiguradorStore extends Store<ConfiguradorState> {
     alternarFocus(tipo: Tipo): void;
     alternarMaterial(m: Material): void;
     alternarMolestiaHoy(z: Zona): void;
+    /** Cambios de las opciones de circuito (repintan la vista). */
+    fijarCircuito(parche: Partial<{
+        circuito: boolean;
+        minutosPorVuelta: number;
+        vueltas: number;
+        descansoVueltaSec: number;
+        enfoqueId: string;
+        modoCircuito: "tiempo" | "repeticiones";
+        repeticiones: number;
+    }>): void;
     fijarNivelDia(nivel: number | null): void;
     fijarZonaTrabajo(zona: ZonaTrabajo): void;
     fijarBajoImpacto(activo: boolean): void;

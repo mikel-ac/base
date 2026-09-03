@@ -48,8 +48,24 @@ export interface EjercicioAsignado {
  * y lo que la pantalla "editar sesión" reordena/cambia antes de empezar.
  * Solo al terminar y registrar se convierte en una Sesion del Historial.
  */
+/**
+ * Datos del circuito, si la sesión es por vueltas. El bloque `principal`
+ * contiene UNA vuelta; el runner la repite `vueltas` veces.
+ */
+export interface DatosCircuito {
+  vueltas: number;
+  /** Descanso entre vueltas (más largo que el de entre ejercicios). */
+  descansoVueltaSec: number;
+  /** "tiempo" = cronómetro; "repeticiones" = avanzas tú al terminar. */
+  modo: "tiempo" | "repeticiones";
+  /** Repeticiones por ejercicio (solo en modo repeticiones). */
+  repeticiones?: number;
+}
+
 export interface PlanSesion {
   calentamiento: EjercicioAsignado[];
   principal: EjercicioAsignado[];
   cfg: ConfigSesion;
+  /** Presente solo si la sesión es un circuito por vueltas. */
+  circuito?: DatosCircuito;
 }

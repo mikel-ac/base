@@ -4,6 +4,10 @@ import { animarEntrada, aviso, esc } from "./comunes.js";
 import { fijarTema, temaActual } from "./tema.js";
 import { iniciarSesionGoogle, cerrarSesion } from "../data/firebase/firebase-auth.js";
 import { mostrarEditorGomas } from "./editor-gomas.js";
+import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
+import { guardarOverride, actualizarAnadido, esAnadido } from "../data/overrides.js";
+import { inferirMusculos } from "../domain/usecases/inferir-musculos.js";
+import { confirmarResumen } from "./dialogo.js";
 import { htmlNav, manejarNav } from "./nav.js";
 /**
  * PANTALLA DE AJUSTES / PERFIL (guía §7): nombre, objetivo semanal,
@@ -177,6 +181,8 @@ export function montarAjustes(ctx, nav) {
         <p class="lbl">Ejercicios</p>
         <button class="btn wide" data-accion="gestor">Gestor de ejercicios</button>
         <p class="hint">Editar ejercicios: notas, explicación, zona de trabajo y parejas.</p>
+        <button class="btn wide" data-accion="asignar-musculos" style="margin-top:10px">Asignar músculos automáticamente</button>
+        <p class="hint">Rellena los músculos de los ejercicios que no los tengan, deduciéndolos del nombre. No toca los que ya estén asignados.</p>
         <button class="btn wide" data-accion="colores-goma" style="margin-top:10px">Colores de goma</button>
         <p class="hint">Editar la lista de colores que puedes asignar a los ejercicios con gomas.</p>
       </div>
@@ -208,6 +214,10 @@ export function montarAjustes(ctx, nav) {
             return nav.aGestor();
         if (d["accion"] === "colores-goma") {
             mostrarEditorGomas();
+            return;
+        }
+        if (d["accion"] === "asignar-musculos") {
+            void asignarMusculos();
             return;
         }
         if (d["accion"] === "login") {
@@ -271,6 +281,55 @@ export function montarAjustes(ctx, nav) {
     async function preparar() {
         usuario = await app.repos.usuarios.obtenerActivo();
         pintar();
+    }
+    /**
+     * Rellena los músculos que falten deduciéndolos del nombre del ejercicio.
+     * Solo toca los que están vacíos: lo que ya hayas ajustado a mano se respeta.
+     */
+    async function asignarMusculos() {
+        const catalogo = cargarCatalogo();
+        const pendientes = catalogo.filter((e) => (e.musculos ?? []).length === 0);
+        if (pendientes.length === 0) {
+            aviso("Todos tus ejercicios ya tienen músculos asignados.");
+            return;
+        }
+        const propuestas = [];
+        let movilidad = 0;
+        let sinReconocer = 0;
+        for (const e of pendientes) {
+            const r = inferirMusculos(e.nombre);
+            if (r.sinReconocer) {
+                sinReconocer++;
+                continue;
+            }
+            if (r.esMovilidad || r.musculos.length === 0) {
+                movilidad++;
+                continue;
+            }
+            propuestas.push({ e, musculos: r.musculos });
+        }
+        const ok = await confirmarResumen({
+            titulo: "Asignar músculos",
+            texto: "Se deducen del nombre de cada ejercicio. Luego puedes ajustarlos uno a uno en el Gestor.",
+            filas: [
+                { etiqueta: "Se van a asignar", valor: `${propuestas.length} ejercicios` },
+                { etiqueta: "Movilidad (se dejan sin músculos)", valor: `${movilidad}` },
+                { etiqueta: "No reconocidos (repásalos a mano)", valor: `${sinReconocer}`, ojo: sinReconocer > 0 },
+            ],
+            aceptar: "Asignar",
+            cancelar: "Cancelar",
+        });
+        if (!ok)
+            return;
+        for (const { e, musculos } of propuestas) {
+            if (esAnadido(e.id)) {
+                actualizarAnadido({ ...e, musculos });
+            }
+            else {
+                guardarOverride(e.id, { musculos });
+            }
+        }
+        aviso(`Listo: ${propuestas.length} ejercicios con músculos asignados.`);
     }
     raiz.addEventListener("click", alPulsar);
     raiz.innerHTML = `<p class="cargando">Cargando…</p>`;

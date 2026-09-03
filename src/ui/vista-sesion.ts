@@ -92,6 +92,7 @@ function sonarEfectos(efectos: EfectoRunner[]): void {
     if (efecto === "AVISO_DESCANSO") pitido(440);
     if (efecto === "AVISO_PREP_PRINCIPAL") pitido(520, 0.18);
     if (efecto === "AVISO_TRANS_CAL") pitido(440, 0.12);
+    if (efecto === "AVISO_DESCANSO_VUELTA") { pitido(400, 0.22); window.setTimeout(() => pitido(300, 0.22), 240); }
     if (efecto === "AVISO_FIN") {
       pitido(660, 0.15, 0);
       pitido(660, 0.15, 0.2);
@@ -112,6 +113,7 @@ function duracionDeFase(s: RunnerState): number {
   if (s.fase === "prep") return s.prepSec;
   if (s.fase === "prep-principal") return s.prepPrincipalSec;
   if (s.fase === "transicion-cal") return s.transCalSec;
+  if (s.fase === "descanso-vuelta") return s.descansoVueltaSec;
   if (s.fase === "descanso") return s.restSec;
   return s.workSec;
 }
@@ -125,6 +127,7 @@ const FASE_TEXTO: Record<string, string> = {
   prep: "Prepárate",
   "prep-principal": "Empieza el entrenamiento",
   "transicion-cal": "Siguiente ejercicio",
+  "descanso-vuelta": "Descanso entre vueltas",
   trabajo: "Trabajo",
   descanso: "Descanso",
   fin: "Fin",
@@ -268,13 +271,18 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
     }
     claveUltimoPintado = clave;
 
-    const esDescansoOPrep = s.fase === "descanso" || s.fase === "prep" || s.fase === "prep-principal" || s.fase === "transicion-cal";
+    // En modo repeticiones, durante el trabajo no hay cuenta atrás: en el
+    // anillo se muestran las repeticiones a hacer y avanzas tú.
+    const esModoReps = s.modoRepeticiones && s.fase === "trabajo" && paso.bloque === "principal";
+    const esDescansoOPrep = s.fase === "descanso" || s.fase === "prep" || s.fase === "prep-principal" || s.fase === "transicion-cal" || s.fase === "descanso-vuelta";
     const bloqueTexto = paso.bloque === "calentamiento" ? "Calentamiento" : "Entrenamiento";
 
     raiz.innerHTML = `
       <div class="runner">
         <div class="rhd">
-          <span class="prog">${bloqueTexto} · ${s.indice + 1} / ${s.pasos.length}</span>
+          <span class="prog">${bloqueTexto} · ${s.indice + 1} / ${s.pasos.length}${
+            paso.vuelta ? ` · Vuelta ${paso.vuelta}/${s.vueltas}` : ""
+          }</span>
           <button class="link" data-accion="terminar">Salir</button>
         </div>
 
@@ -288,7 +296,7 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
               <circle class="track" cx="60" cy="60" r="54"/>
               <circle class="fill sin-transicion" cx="60" cy="60" r="54" style="stroke-dashoffset: ${offsetAnillo(s)};"/>
             </svg>
-            <span class="num" aria-live="polite">${formatearTiempo(s.restanteSec)}</span>
+            <span class="num" aria-live="polite">${esModoReps ? `×${s.repeticiones}` : formatearTiempo(s.restanteSec)}</span>
           </div>
           <div class="ex b-info">
             <div class="ex-n">${esDescansoOPrep ? "Siguiente: " : ""}${esc(paso.asignado.ejercicio.nombre)}</div>
@@ -309,8 +317,12 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
         <button class="link b-detalle" data-accion="detalle-ejercicio">Ver detalle del ejercicio</button>
 
         <div class="ctrls">
-          <button class="btn" data-accion="saltar">Saltar</button>
-          <button class="btn primary" data-accion="pausa">${s.pausado ? "Reanudar" : "Pausa"}</button>
+          ${
+            esModoReps
+              ? `<button class="btn primary wide" data-accion="saltar">Hecho · siguiente</button>`
+              : `<button class="btn" data-accion="saltar">Saltar</button>
+                 <button class="btn primary" data-accion="pausa">${s.pausado ? "Reanudar" : "Pausa"}</button>`
+          }
         </div>
         <div class="runner-extra row">
           <button class="link" data-accion="ver-sesion">Ver toda la sesión</button>

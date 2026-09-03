@@ -17,6 +17,8 @@ import { urlMediaUsuario, guardarMediaUsuario, borrarMediaUsuario, exportarMedio
 import { leerColoresGoma } from "../data/colores-goma.js";
 import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
 import { confirmar } from "./dialogo.js";
+import type { Musculo } from "../domain/entities/musculos.js";
+import { MUSCULOS, MUSCULO_ETIQUETA } from "../domain/entities/musculos.js";
 import type { Ctx, Nav } from "./main.js";
 
 /**
@@ -42,6 +44,7 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
   let unilatSel = false;
   let matSel = new Set<Material>();
   let gomaSel: string | undefined = undefined;
+  let musSel = new Set<Musculo>();
   let animado = false;
 
   // buscador + filtros de la lista
@@ -194,6 +197,7 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
     unilatSel = !!e.porLados;
     matSel = new Set(e.materiales ?? []);
     gomaSel = e.gomaColorId;
+    musSel = new Set(e.musculos ?? []);
     const segTipo = TIPOS.map(
       (t) => `<button data-tipo="${t}" class="chip ${t === tipoSel ? "on" : ""}">${TIPO_ETIQUETA[t]}</button>`
     ).join("");
@@ -223,6 +227,10 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
 
       <p class="lbl" style="margin-top:14px">Zona de trabajo</p>
       <div class="chips" id="g-zt">${segZT}</div>
+
+      <p class="lbl" style="margin-top:14px">Músculos que trabaja</p>
+      <div class="chips" id="g-mus">${MUSCULOS.map((m) => `<button data-mus="${m}" class="chip ${musSel.has(m) ? "on" : ""}">${MUSCULO_ETIQUETA[m]}</button>`).join("")}</div>
+      <p class="hint" style="margin-top:6px">Se usa para montar circuitos con lógica (que no caigan dos ejercicios del mismo grupo seguidos). Los de movilidad pueden ir sin marcar.</p>
 
       <p class="lbl" style="margin-top:14px">Material necesario</p>
       <div class="chips" id="g-mat">${segMat}</div>
@@ -288,6 +296,7 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
     e.urlMedia = urlMedia || undefined;
     e.materiales = [...matSel];
     e.gomaColorId = usaGomas() ? gomaSel : undefined;
+    e.musculos = [...musSel];
 
     if (esAnadido(e.id)) {
       // ejercicio propio: se actualiza entero (y recalculamos su patrón)
@@ -306,6 +315,7 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
         urlMedia: urlMedia || undefined,
         materiales: [...matSel],
         gomaColorId: usaGomas() ? gomaSel : undefined,
+        musculos: [...musSel],
       });
     }
 
@@ -455,6 +465,13 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
       const wrap = raiz.querySelector<HTMLElement>("#g-goma-wrap");
       const e = items.find((x) => x.id === editandoId);
       if (wrap && e) wrap.innerHTML = htmlSelectorGoma(e);
+      return;
+    }
+    if (d["mus"]) {
+      const m = d["mus"] as Musculo;
+      if (musSel.has(m)) musSel.delete(m);
+      else musSel.add(m);
+      boton.classList.toggle("on", musSel.has(m));
       return;
     }
     if (d["goma"] !== undefined) {

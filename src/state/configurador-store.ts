@@ -51,6 +51,20 @@ export interface ConfiguradorState {
   durMin: number;
   workSec: number;
   restSec: number;
+  /** Circuito por vueltas en vez de sesión corrida. */
+  circuito: boolean;
+  /** Minutos que dura una vuelta. */
+  minutosPorVuelta: number;
+  /** Nº de vueltas. */
+  vueltas: number;
+  /** Descanso entre vueltas (segundos). */
+  descansoVueltaSec: number;
+  /** Enfoque de día del circuito (id de ENFOQUES_DIA). */
+  enfoqueId: string;
+  /** "tiempo" o "repeticiones". */
+  modoCircuito: "tiempo" | "repeticiones";
+  /** Repeticiones por ejercicio en modo repeticiones. */
+  repeticiones: number;
 }
 
 /** Valores de arranque razonables; el perfil los ajusta con desdePerfil(). */
@@ -66,6 +80,13 @@ const ESTADO_INICIAL: ConfiguradorState = {
   durMin: 20,
   workSec: 40,
   restSec: 20,
+  circuito: false,
+  minutosPorVuelta: 10,
+  vueltas: 3,
+  descansoVueltaSec: 60,
+  enfoqueId: "cuerpo_entero",
+  modoCircuito: "tiempo",
+  repeticiones: 12,
 };
 
 function alternar<T>(lista: T[], valor: T): T[] {
@@ -117,6 +138,15 @@ export class ConfiguradorStore extends Store<ConfiguradorState> {
   alternarMolestiaHoy(z: Zona): void {
     this.fijar({ molestiasHoy: alternar(this.obtener().molestiasHoy, z) });
   }
+  /** Cambios de las opciones de circuito (repintan la vista). */
+  fijarCircuito(parche: Partial<{
+    circuito: boolean; minutosPorVuelta: number; vueltas: number;
+    descansoVueltaSec: number; enfoqueId: string;
+    modoCircuito: "tiempo" | "repeticiones"; repeticiones: number;
+  }>): void {
+    this.fijar(parche);
+  }
+
   fijarNivelDia(nivel: number | null): void {
     this.fijar({ nivelDia: nivel });
   }

@@ -1,5 +1,6 @@
 import type { Ejercicio } from "../domain/entities/ejercicio.js";
 import type { Material, Patron, Tipo, ZonaTrabajo } from "../domain/entities/tipos.js";
+import type { Musculo } from "../domain/entities/musculos.js";
 
 /**
  * MODIFICACIONES DEL USUARIO ("overrides").
@@ -20,6 +21,8 @@ export interface OverrideEjercicio {
   materiales?: Material[];
   /** Id del color de goma preferido (si el ejercicio usa gomas). */
   gomaColorId?: string;
+  /** Grupos musculares que trabaja (para armar circuitos con lógica). */
+  musculos?: Musculo[];
   /**
    * URL de un medio (imagen/vídeo) servido por la propia web, p. ej.
    * "media/sentadilla.mp4". A diferencia de los medios subidos (que viven en
@@ -95,7 +98,7 @@ export function patronDesde(tipo: Tipo, zona: ZonaTrabajo): Patron {
   return "core";
 }
 export function crearEjercicioUsuario(datos: {
-  nombre: string; tipo: Tipo; zonaTrabajo: ZonaTrabajo; consejo?: string; claves?: string[]; porLados?: boolean; materiales?: Material[];
+  nombre: string; tipo: Tipo; zonaTrabajo: ZonaTrabajo; consejo?: string; claves?: string[]; porLados?: boolean; materiales?: Material[]; musculos?: Musculo[];
 }): Ejercicio {
   const id = "user_" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
   const ej: Ejercicio = {
@@ -103,7 +106,7 @@ export function crearEjercicioUsuario(datos: {
     nombre: datos.nombre,
     tipo: datos.tipo,
     patron: patronDesde(datos.tipo, datos.zonaTrabajo),
-    musculos: [],
+    musculos: datos.musculos ?? [],
     materiales: datos.materiales ?? [],
     impacto: "bajo",
     dumbbellReady: false,
@@ -156,6 +159,7 @@ export function aplicarOverrides(ejercicios: Ejercicio[]): Ejercicio[] {
       ...(o.tipo ? { tipo: o.tipo } : {}),
       ...(o.materiales ? { materiales: o.materiales } : {}),
       ...(o.gomaColorId !== undefined ? { gomaColorId: o.gomaColorId } : {}),
+      ...(o.musculos ? { musculos: o.musculos } : {}),
       ...(o.urlMedia !== undefined ? { urlMedia: o.urlMedia } : {}),
     };
   });

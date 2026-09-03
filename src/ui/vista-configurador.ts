@@ -8,6 +8,7 @@ import { animarEntrada, aviso, esc } from "./comunes.js";
 import type { Ctx, Nav } from "./main.js";
 import { mostrarDetallePlan } from "./panel-detalle.js";
 import { confirmarResumen, pedirTexto } from "./dialogo.js";
+import { ENFOQUES_DIA, generarCircuito } from "../domain/usecases/generar-circuito.js";
 
 /** Etiquetas legibles del tipo de entrenamiento (para el repaso previo). */
 const FOCUS_ETIQUETA: Record<string, string> = {
@@ -134,6 +135,50 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
         <p class="hint">Solo para hoy. Tu nivel guardado no cambia.</p>
       </div>
 
+
+      <div class="frow" style="margin-top:14px">
+        <div>
+          <div class="nm">Entrenamiento por circuito</div>
+          <div class="hint">una vuelta de ejercicios que se repite, con lógica por grupos musculares</div>
+        </div>
+        <button class="tgl ${s.circuito ? "on" : ""}" data-accion="circuito" aria-pressed="${s.circuito}" aria-label="Circuito"><i></i></button>
+      </div>
+      ${s.circuito ? `
+        <p class="lbl" style="margin-top:14px">Enfoque del día</p>
+        <div class="chips">${ENFOQUES_DIA.map((e) => `<button class="chip ${s.enfoqueId === e.id ? "on" : ""}" data-enfoque="${e.id}">${esc(e.nombre)}</button>`).join("")}</div>
+
+        <p class="lbl" style="margin-top:14px">Minutos por vuelta</p>
+        <div class="chips">${[8, 10, 12, 15, 20].map((m) => `<button class="chip ${s.minutosPorVuelta === m ? "on" : ""}" data-minvuelta="${m}">${m} min</button>`).join("")}</div>
+
+        <div class="stp" style="margin-top:14px">
+          <div><div class="nm">Vueltas</div><div class="hint">veces que repites la vuelta</div></div>
+          <div class="stp-c">
+            <button data-accion="vueltas-menos" aria-label="Menos vueltas">−</button>
+            <span class="v">${s.vueltas}</span>
+            <button data-accion="vueltas-mas" aria-label="Más vueltas">+</button>
+          </div>
+        </div>
+
+        <p class="lbl" style="margin-top:14px">Descanso entre vueltas</p>
+        <div class="chips">${[30, 45, 60, 90, 120].map((d) => `<button class="chip ${s.descansoVueltaSec === d ? "on" : ""}" data-descvuelta="${d}">${d}s</button>`).join("")}</div>
+
+        <p class="lbl" style="margin-top:14px">Dentro de la vuelta</p>
+        <div class="chips">
+          <button class="chip ${s.modoCircuito === "tiempo" ? "on" : ""}" data-modocirc="tiempo">Por tiempo</button>
+          <button class="chip ${s.modoCircuito === "repeticiones" ? "on" : ""}" data-modocirc="repeticiones">Por repeticiones</button>
+        </div>
+        ${s.modoCircuito === "repeticiones" ? `
+          <div class="stp" style="margin-top:10px">
+            <div><div class="nm">Repeticiones</div><div class="hint">avanzas tú con "Hecho"</div></div>
+            <div class="stp-c">
+              <button data-accion="reps-menos" aria-label="Menos repeticiones">−</button>
+              <span class="v">${s.repeticiones}</span>
+              <button data-accion="reps-mas" aria-label="Más repeticiones">+</button>
+            </div>
+          </div>` : ""}
+        <p class="hint" style="margin-top:8px">Total aproximado: ${s.minutosPorVuelta * s.vueltas} min de trabajo + calentamiento.</p>
+      ` : ""}
+
       <div class="frow">
         <div>
           <div class="nm">Bajo impacto</div>
@@ -186,6 +231,10 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
 
     // Chips y toggles: cambian la clase .on EN EL SITIO (para que la transición
     // CSS se vea) y guardan el estado en silencio, sin repintar toda la vista.
+    if (d["enfoque"]) { configurador.fijarCircuito({ enfoqueId: d["enfoque"]! }); return; }
+    if (d["minvuelta"]) { configurador.fijarCircuito({ minutosPorVuelta: Number(d["minvuelta"]) }); return; }
+    if (d["descvuelta"]) { configurador.fijarCircuito({ descansoVueltaSec: Number(d["descvuelta"]) }); return; }
+    if (d["modocirc"]) { configurador.fijarCircuito({ modoCircuito: d["modocirc"] as "tiempo" | "repeticiones" }); return; }
     if (d["focus"]) { boton.classList.toggle("on"); return configurador.alternarFocusSil(d["focus"] as never); }
     if (d["zonaTrabajo"]) return configurador.fijarZonaTrabajo(d["zonaTrabajo"] as ZonaTrabajo);
     if (d["material"]) { boton.classList.toggle("on"); return configurador.alternarMaterialSil(d["material"] as Material); }
@@ -212,6 +261,21 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
     switch (d["accion"]) {
       case "volver":
         nav.aInicio();
+        break;
+      case "circuito":
+        configurador.fijarCircuito({ circuito: !configurador.obtener().circuito });
+        break;
+      case "vueltas-menos":
+        configurador.fijarCircuito({ vueltas: Math.max(1, configurador.obtener().vueltas - 1) });
+        break;
+      case "vueltas-mas":
+        configurador.fijarCircuito({ vueltas: Math.min(10, configurador.obtener().vueltas + 1) });
+        break;
+      case "reps-menos":
+        configurador.fijarCircuito({ repeticiones: Math.max(2, configurador.obtener().repeticiones - 1) });
+        break;
+      case "reps-mas":
+        configurador.fijarCircuito({ repeticiones: Math.min(50, configurador.obtener().repeticiones + 1) });
         break;
       case "bajo-impacto": {
         const nuevo = !configurador.obtener().bajoImpacto;
@@ -250,6 +314,34 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
           cancelar: "Editar",
         }).then((seguir) => {
           if (!seguir) return;
+          if (s.circuito) {
+            // Circuito: una vuelta con lógica muscular, repetida N veces.
+            const cfg = configurador.configPara(u);
+            const res = generarCircuito(
+              catalogo,
+              {
+                ...cfg,
+                minutosPorVuelta: s.minutosPorVuelta,
+                vueltas: s.vueltas,
+                descansoVueltaSec: s.descansoVueltaSec,
+                enfoqueId: s.enfoqueId,
+              },
+              Math.random
+            );
+            if (!res.ok) { aviso(res.error); return; }
+            const plan = {
+              ...res.valor,
+              circuito: {
+                vueltas: s.vueltas,
+                descansoVueltaSec: s.descansoVueltaSec,
+                modo: s.modoCircuito,
+                ...(s.modoCircuito === "repeticiones" ? { repeticiones: s.repeticiones } : {}),
+              },
+            };
+            const enf = ENFOQUES_DIA.find((e) => e.id === s.enfoqueId)?.nombre ?? "Circuito";
+            mostrarDetallePlan(catalogo, plan, `${enf} · ${s.vueltas} vueltas`, (p) => nav.aSesion(p));
+            return;
+          }
           const res = configurador.generar(catalogo, u);
           if (res.ok) mostrarDetallePlan(catalogo, res.valor, "Tu sesión a medida", (p) => nav.aSesion(p));
           else aviso(res.error);

@@ -1,0 +1,134 @@
+import { MUSCULOS_EMPUJE, MUSCULOS_TIRON, MUSCULOS_PIERNA, MUSCULOS_CORE } from "../entities/musculos.js";
+import { fallo, ok } from "../../core/resultado.js";
+import { esViable, varianteParaNivel } from "./filtros.js";
+import { barajar } from "../../core/util.js";
+export const ENFOQUES_DIA = [
+    { id: "empuje_pierna", nombre: "Empuje y pierna", musculos: [...MUSCULOS_EMPUJE, ...MUSCULOS_PIERNA] },
+    { id: "tiron_core", nombre: "Tirón y core", musculos: [...MUSCULOS_TIRON, ...MUSCULOS_CORE] },
+    { id: "tren_superior", nombre: "Tren superior", musculos: [...MUSCULOS_EMPUJE, ...MUSCULOS_TIRON] },
+    { id: "pierna_gluteo", nombre: "Pierna y glúteo", musculos: [...MUSCULOS_PIERNA] },
+    { id: "cuerpo_entero", nombre: "Cuerpo entero", musculos: [...MUSCULOS_EMPUJE, ...MUSCULOS_TIRON, ...MUSCULOS_PIERNA, ...MUSCULOS_CORE] },
+];
+/** ¿A qué grupo grande pertenece un ejercicio? Sirve para alternar. */
+function grupoDe(e) {
+    const m = e.musculos;
+    if (m.some((x) => MUSCULOS_EMPUJE.includes(x)))
+        return "empuje";
+    if (m.some((x) => MUSCULOS_TIRON.includes(x)))
+        return "tiron";
+    if (m.some((x) => MUSCULOS_PIERNA.includes(x)))
+        return "pierna";
+    if (m.some((x) => MUSCULOS_CORE.includes(x)))
+        return "core";
+    return "otro";
+}
+/**
+ * Ordena la vuelta alternando grupos musculares.
+ * Va cogiendo, de entre los que quedan, el que menos "choque" con el
+ * anterior: distinto grupo grande y sin músculos compartidos.
+ */
+function alternarPorGrupo(elegidos) {
+    const restantes = [...elegidos];
+    const salida = [];
+    let anterior = null;
+    while (restantes.length > 0) {
+        let mejorIdx = 0;
+        let mejorPena = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < restantes.length; i++) {
+            const cand = restantes[i];
+            let pena = 0;
+            if (anterior) {
+                if (grupoDe(cand) === grupoDe(anterior))
+                    pena += 2;
+                const comparte = cand.musculos.some((m) => anterior.musculos.includes(m));
+                if (comparte)
+                    pena += 3;
+            }
+            if (pena < mejorPena) {
+                mejorPena = pena;
+                mejorIdx = i;
+            }
+        }
+        const elegido = restantes.splice(mejorIdx, 1)[0];
+        salida.push(elegido);
+        anterior = elegido;
+    }
+    return salida;
+}
+/** Cuántos ejercicios caben en una vuelta según su duración. */
+export function ejerciciosPorVuelta(minutos, workSec, restSec) {
+    const porEjercicio = workSec + restSec;
+    return Math.max(3, Math.round((minutos * 60) / porEjercicio));
+}
+export function generarCircuito(catalogo, cfg, rng) {
+    const enfoque = ENFOQUES_DIA.find((e) => e.id === cfg.enfoqueId);
+    const objetivo = cfg.musculosObjetivo && cfg.musculosObjetivo.length > 0
+        ? cfg.musculosObjetivo
+        : (enfoque?.musculos ?? ENFOQUES_DIA[4].musculos);
+    // Pool viable: cumple material, molestias y nivel, toca algún músculo
+    // objetivo y es trabajo de verdad. Los de movilidad y calentamiento quedan
+    // FUERA de la vuelta: un estiramiento en mitad de un circuito de fuerza
+    // rompe el ritmo (y era justo lo que hacía parecer aleatorio el resultado).
+    const pool = catalogo.filter((e) => esViable(e, cfg) &&
+        e.tipo !== "movilidad" &&
+        e.tipo !== "calentamiento" &&
+        e.musculos.some((m) => objetivo.includes(m)));
+    if (pool.length < 3) {
+        return fallo("No hay suficientes ejercicios para ese enfoque con el material que has marcado. Prueba con otro enfoque o añade material.");
+    }
+    const porVuelta = Math.min(ejerciciosPorVuelta(cfg.minutosPorVuelta, cfg.workSec, cfg.restSec), pool.length);
+    // Selección: recorremos los grupos grandes por turnos para que la vuelta
+    // quede repartida, en vez de coger 6 de core porque hay más en el catálogo.
+    const porGrupo = new Map();
+    for (const e of pool) {
+        const g = grupoDe(e);
+        if (!porGrupo.has(g))
+            porGrupo.set(g, []);
+        porGrupo.get(g).push(e);
+    }
+    for (const [g, lista] of porGrupo)
+        porGrupo.set(g, barajar(lista, rng));
+    // Reparto por turnos entre grupos: así la vuelta queda equilibrada en vez
+    // de llenarse de core solo porque el catálogo tiene más ejercicios de core.
+    const grupos = [...porGrupo.keys()];
+    const elegidos = [];
+    let turno = 0;
+    while (elegidos.length < porVuelta && grupos.length > 0) {
+        const idx = turno % grupos.length;
+        const lista = porGrupo.get(grupos[idx]);
+        const siguiente = lista.shift();
+        if (siguiente) {
+            // Seguro contra nombres repetidos: si el catálogo tiene duplicados (por
+            // haber dado de alta a mano uno que ya venía de fábrica), no queremos el
+            // mismo ejercicio dos veces en la misma vuelta.
+            const yaEsta = elegidos.some((x) => x.nombre.trim().toLowerCase() === siguiente.nombre.trim().toLowerCase());
+            if (!yaEsta) {
+                elegidos.push(siguiente);
+                turno++;
+            }
+        }
+        // Grupo agotado: sale del reparto (sin avanzar turno, para no saltarse
+        // al siguiente grupo al recolocarse los índices).
+        if (lista.length === 0)
+            grupos.splice(idx, 1);
+    }
+    const ordenados = alternarPorGrupo(elegidos);
+    const asignados = [];
+    for (const e of ordenados) {
+        const variante = varianteParaNivel(e, cfg.nivel, cfg.bajoImpacto);
+        if (variante)
+            asignados.push({ ejercicio: e, variante });
+    }
+    if (asignados.length === 0)
+        return fallo("No se pudo montar el circuito con esa configuración.");
+    // El calentamiento se mantiene igual que en una sesión normal.
+    const calentamiento = [];
+    return ok({
+        cfg,
+        calentamiento,
+        principal: asignados,
+        vueltas: cfg.vueltas,
+        descansoVueltaSec: cfg.descansoVueltaSec,
+        porVuelta: asignados.length,
+    });
+}

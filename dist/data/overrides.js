@@ -94,7 +94,7 @@ export function crearEjercicioUsuario(datos) {
         nombre: datos.nombre,
         tipo: datos.tipo,
         patron: patronDesde(datos.tipo, datos.zonaTrabajo),
-        musculos: [],
+        musculos: datos.musculos ?? [],
         materiales: datos.materiales ?? [],
         impacto: "bajo",
         dumbbellReady: false,
@@ -159,6 +159,7 @@ export function aplicarOverrides(ejercicios) {
             ...(o.tipo ? { tipo: o.tipo } : {}),
             ...(o.materiales ? { materiales: o.materiales } : {}),
             ...(o.gomaColorId !== undefined ? { gomaColorId: o.gomaColorId } : {}),
+            ...(o.musculos ? { musculos: o.musculos } : {}),
             ...(o.urlMedia !== undefined ? { urlMedia: o.urlMedia } : {}),
         };
     });

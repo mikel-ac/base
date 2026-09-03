@@ -8,6 +8,7 @@ import {
   TODOS_TIPOS,
 } from "../../domain/entities/tipos.js";
 import { CATALOGO_RAW } from "./catalogo.js";
+import { normalizarMusculos } from "../../domain/entities/musculos.js";
 import { aplicarOverrides } from "../overrides.js";
 
 /**
@@ -80,7 +81,7 @@ function normalizarEjercicio(e: EjercicioRaw): Ejercicio {
     nombre: e.name,
     tipo: validarEnum<Tipo>(e.type, TODOS_TIPOS, `tipo de "${e.id}"`),
     patron: validarEnum<Patron>(e.pattern, TODOS_PATRONES, `patrón de "${e.id}"`),
-    musculos: e.muscles ?? [],
+    musculos: normalizarMusculos(e.muscles),
     materiales: (e.materials ?? []).map((m) => validarEnum<Material>(m, TODOS_MATERIALES, `material de "${e.id}"`)),
     impacto: validarEnum<Impacto>(e.impact, TODOS_IMPACTOS, `impacto de "${e.id}"`),
     dumbbellReady: !!e.dumbbellReady,

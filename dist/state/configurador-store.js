@@ -32,6 +32,13 @@ const ESTADO_INICIAL = {
     durMin: 20,
     workSec: 40,
     restSec: 20,
+    circuito: false,
+    minutosPorVuelta: 10,
+    vueltas: 3,
+    descansoVueltaSec: 60,
+    enfoqueId: "cuerpo_entero",
+    modoCircuito: "tiempo",
+    repeticiones: 12,
 };
 function alternar(lista, valor) {
     return lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor];
@@ -76,6 +83,10 @@ export class ConfiguradorStore extends Store {
     }
     alternarMolestiaHoy(z) {
         this.fijar({ molestiasHoy: alternar(this.obtener().molestiasHoy, z) });
+    }
+    /** Cambios de las opciones de circuito (repintan la vista). */
+    fijarCircuito(parche) {
+        this.fijar(parche);
     }
     fijarNivelDia(nivel) {
         this.fijar({ nivelDia: nivel });

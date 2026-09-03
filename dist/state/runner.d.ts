@@ -12,10 +12,12 @@ import { Store } from "./store.js";
  * Secuencia: prep → [trabajo → descanso] × pasos → fin
  * (el descanso se salta tras el último paso, o si restSec = 0).
  */
-export type FaseRunner = "prep" | "prep-principal" | "transicion-cal" | "trabajo" | "descanso" | "fin";
+export type FaseRunner = "prep" | "prep-principal" | "transicion-cal" | "trabajo" | "descanso" | "descanso-vuelta" | "fin";
 export interface PasoRunner {
     bloque: "calentamiento" | "principal";
     asignado: EjercicioAsignado;
+    /** Nº de vuelta (1..N) si la sesión es un circuito. */
+    vuelta?: number;
 }
 export interface RunnerState {
     pasos: PasoRunner[];
@@ -29,6 +31,14 @@ export interface RunnerState {
     prepPrincipalSec: number;
     /** Segundos de transición entre dos ejercicios de calentamiento. */
     transCalSec: number;
+    /** Total de vueltas del circuito (1 si no es circuito). */
+    vueltas: number;
+    /** Descanso entre vueltas, en segundos (0 si no es circuito). */
+    descansoVueltaSec: number;
+    /** En modo repeticiones no hay cuenta atrás: avanzas tú con "Hecho". */
+    modoRepeticiones: boolean;
+    /** Repeticiones por ejercicio en modo repeticiones. */
+    repeticiones: number;
     workSec: number;
     restSec: number;
 }
@@ -44,7 +54,7 @@ export type EventoRunner = {
     tipo: "TERMINAR";
 };
 /** Avisos sonoros/visuales que la UI debe ejecutar (con su control de volumen). */
-export type EfectoRunner = "AVISO_CUENTA" | "AVISO_TRABAJO" | "AVISO_DESCANSO" | "AVISO_PREP_PRINCIPAL" | "AVISO_TRANS_CAL" | "AVISO_FIN";
+export type EfectoRunner = "AVISO_CUENTA" | "AVISO_TRABAJO" | "AVISO_DESCANSO" | "AVISO_PREP_PRINCIPAL" | "AVISO_TRANS_CAL" | "AVISO_DESCANSO_VUELTA" | "AVISO_FIN";
 export interface PasoRunnerResultado {
     estado: RunnerState;
     efectos: EfectoRunner[];

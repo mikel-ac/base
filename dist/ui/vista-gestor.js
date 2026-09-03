@@ -5,6 +5,7 @@ import { urlMediaUsuario, guardarMediaUsuario, borrarMediaUsuario, exportarMedio
 import { leerColoresGoma } from "../data/colores-goma.js";
 import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
 import { confirmar } from "./dialogo.js";
+import { MUSCULOS, MUSCULO_ETIQUETA } from "../domain/entities/musculos.js";
 /**
  * GESTOR DE EJERCICIOS (v2). Buscar/filtrar, editar (nombre, tipo, explicación,
  * claves, notas, zona, unilateral, imagen/vídeo) y crear/eliminar ejercicios.
@@ -27,6 +28,7 @@ export function montarGestor(ctx, nav) {
     let unilatSel = false;
     let matSel = new Set();
     let gomaSel = undefined;
+    let musSel = new Set();
     let animado = false;
     // buscador + filtros de la lista
     let busca = "";
@@ -174,6 +176,7 @@ export function montarGestor(ctx, nav) {
         unilatSel = !!e.porLados;
         matSel = new Set(e.materiales ?? []);
         gomaSel = e.gomaColorId;
+        musSel = new Set(e.musculos ?? []);
         const segTipo = TIPOS.map((t) => `<button data-tipo="${t}" class="chip ${t === tipoSel ? "on" : ""}">${TIPO_ETIQUETA[t]}</button>`).join("");
         const segZT = ZONAS_TRABAJO.map((z) => `<button data-zt="${z}" class="chip ${z === ztSel ? "on" : ""}">${ZONA_TRABAJO_ETIQUETA[z]}</button>`).join("");
         const segMat = TODOS_MATERIALES.map((m) => `<button data-mat="${m}" class="chip ${matSel.has(m) ? "on" : ""}">${MATERIAL_ETIQUETA[m]}</button>`).join("");
@@ -197,6 +200,10 @@ export function montarGestor(ctx, nav) {
 
       <p class="lbl" style="margin-top:14px">Zona de trabajo</p>
       <div class="chips" id="g-zt">${segZT}</div>
+
+      <p class="lbl" style="margin-top:14px">Músculos que trabaja</p>
+      <div class="chips" id="g-mus">${MUSCULOS.map((m) => `<button data-mus="${m}" class="chip ${musSel.has(m) ? "on" : ""}">${MUSCULO_ETIQUETA[m]}</button>`).join("")}</div>
+      <p class="hint" style="margin-top:6px">Se usa para montar circuitos con lógica (que no caigan dos ejercicios del mismo grupo seguidos). Los de movilidad pueden ir sin marcar.</p>
 
       <p class="lbl" style="margin-top:14px">Material necesario</p>
       <div class="chips" id="g-mat">${segMat}</div>
@@ -262,6 +269,7 @@ export function montarGestor(ctx, nav) {
         e.urlMedia = urlMedia || undefined;
         e.materiales = [...matSel];
         e.gomaColorId = usaGomas() ? gomaSel : undefined;
+        e.musculos = [...musSel];
         if (esAnadido(e.id)) {
             // ejercicio propio: se actualiza entero (y recalculamos su patrón)
             e.patron = patronDesde(tipoSel, ztSel);
@@ -281,6 +289,7 @@ export function montarGestor(ctx, nav) {
                 urlMedia: urlMedia || undefined,
                 materiales: [...matSel],
                 gomaColorId: usaGomas() ? gomaSel : undefined,
+                musculos: [...musSel],
             });
         }
         aviso("Guardado");
@@ -447,6 +456,15 @@ export function montarGestor(ctx, nav) {
             const e = items.find((x) => x.id === editandoId);
             if (wrap && e)
                 wrap.innerHTML = htmlSelectorGoma(e);
+            return;
+        }
+        if (d["mus"]) {
+            const m = d["mus"];
+            if (musSel.has(m))
+                musSel.delete(m);
+            else
+                musSel.add(m);
+            boton.classList.toggle("on", musSel.has(m));
             return;
         }
         if (d["goma"] !== undefined) {

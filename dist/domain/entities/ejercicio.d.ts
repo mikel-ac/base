@@ -1,3 +1,4 @@
+import type { Musculo } from "./musculos.js";
 import type { Impacto, Material, Media, Patron, Tipo, Zona, ZonaTrabajo } from "./tipos.js";
 /** Una variante de dificultad de un ejercicio (1 suave · 2 media · 3 fuerte). */
 export interface Variante {
@@ -14,7 +15,8 @@ export interface Ejercicio {
     nombre: string;
     tipo: Tipo;
     patron: Patron;
-    musculos: string[];
+    /** Grupos musculares normalizados (vocabulario de musculos.ts). */
+    musculos: Musculo[];
     /**
      * Materiales con los que se puede hacer. Lista vacía = solo peso corporal.
      * Si hay varios, son ALTERNATIVAS: basta con tener uno (así está en el

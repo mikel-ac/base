@@ -1,5 +1,6 @@
 import type { Ejercicio } from "../domain/entities/ejercicio.js";
 import type { Material, Patron, Tipo, ZonaTrabajo } from "../domain/entities/tipos.js";
+import type { Musculo } from "../domain/entities/musculos.js";
 /**
  * MODIFICACIONES DEL USUARIO ("overrides").
  * El catálogo base es semilla de solo lectura. Lo que el usuario edita en el
@@ -19,6 +20,8 @@ export interface OverrideEjercicio {
     materiales?: Material[];
     /** Id del color de goma preferido (si el ejercicio usa gomas). */
     gomaColorId?: string;
+    /** Grupos musculares que trabaja (para armar circuitos con lógica). */
+    musculos?: Musculo[];
     /**
      * URL de un medio (imagen/vídeo) servido por la propia web, p. ej.
      * "media/sentadilla.mp4". A diferencia de los medios subidos (que viven en
@@ -53,6 +56,7 @@ export declare function crearEjercicioUsuario(datos: {
     claves?: string[];
     porLados?: boolean;
     materiales?: Material[];
+    musculos?: Musculo[];
 }): Ejercicio;
 export declare function actualizarAnadido(ej: Ejercicio): void;
 export declare function eliminarEjercicio(id: string): void;
