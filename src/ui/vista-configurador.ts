@@ -257,7 +257,7 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
 
     // Chips y toggles: cambian la clase .on EN EL SITIO (para que la transición
     // CSS se vea) y guardan el estado en silencio, sin repintar toda la vista.
-    if (d["modo-sesion"]) { configurador.fijarCircuito({ circuito: d["modo-sesion"] === "circuito" }); return; }
+    if (d["modoSesion"]) { configurador.fijarCircuito({ circuito: d["modoSesion"] === "circuito" }); return; }
     if (d["enfoque"]) { configurador.fijarCircuito({ enfoqueId: d["enfoque"]! }); return; }
     if (d["minvuelta"]) { configurador.fijarCircuito({ minutosPorVuelta: Number(d["minvuelta"]) }); return; }
     if (d["descvuelta"]) { configurador.fijarCircuito({ descansoVueltaSec: Number(d["descvuelta"]) }); return; }

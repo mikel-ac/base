@@ -221,8 +221,8 @@ export function montarConfigurador(ctx, nav) {
         const d = boton.dataset;
         // Chips y toggles: cambian la clase .on EN EL SITIO (para que la transición
         // CSS se vea) y guardan el estado en silencio, sin repintar toda la vista.
-        if (d["modo-sesion"]) {
-            configurador.fijarCircuito({ circuito: d["modo-sesion"] === "circuito" });
+        if (d["modoSesion"]) {
+            configurador.fijarCircuito({ circuito: d["modoSesion"] === "circuito" });
             return;
         }
         if (d["enfoque"]) {
