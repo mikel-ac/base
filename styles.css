@@ -845,3 +845,10 @@ textarea.field, select.field { width: 100%; font-family: var(--fb); font-size: 1
 @media (max-width: 360px) {
   .dlg-pie { flex-direction: column-reverse; }
 }
+
+/* Valor calculado por la app (no editable), como la duración de un circuito:
+   se ve como dato, no como control, para que no invite a tocarlo. */
+.derivado {
+  font-family: var(--fd); font-size: 20px; color: var(--accent-ink);
+  padding: 6px 12px; border: 2px dashed var(--line-soft); flex: none;
+}

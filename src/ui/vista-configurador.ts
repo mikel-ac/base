@@ -100,51 +100,27 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
       <h1 class="scr-title">Montar a medida</h1>
 
       <div>
+        <p class="lbl">Tipo de sesión</p>
+        <div class="seg">
+          <button data-modo-sesion="corrida" class="${!s.circuito ? "on" : ""}">Sesión corrida</button>
+          <button data-modo-sesion="circuito" class="${s.circuito ? "on" : ""}">Por circuito</button>
+        </div>
+        <p class="hint">${
+          s.circuito
+            ? "Una vuelta de ejercicios con lógica muscular, que repites varias veces."
+            : "Ejercicios encadenados sin repetir vueltas, repartidos por patrón."
+        }</p>
+      </div>
+
+      <div>
         <p class="lbl">Material</p>
         <div class="chips">
           ${TODOS_MATERIALES.map((m) => chip("material", m, MATERIAL_ETIQUETA[m], s.material.includes(m))).join("")}
         </div>
       </div>
 
-      <div>
-        <p class="lbl">Enfoque · elige uno o varios</p>
-        <div class="chips">
-          ${chip("focus", "fuerza", "Fuerza", s.focus.includes("fuerza"))}
-          ${chip("focus", "cardio", "Cardio", s.focus.includes("cardio"))}
-          ${chip("focus", "movilidad", "Movilidad", s.focus.includes("movilidad"))}
-        </div>
-      </div>
-
-      <div>
-        <p class="lbl">Zona de trabajo</p>
-        <div class="chips">
-          ${(Object.keys(ETIQUETA_ZONA_TRABAJO) as ZonaTrabajo[])
-            .map((z) => chip("zona-trabajo", z, ETIQUETA_ZONA_TRABAJO[z], s.zonaTrabajo === z))
-            .join("")}
-        </div>
-        ${s.zonaTrabajo !== "todo" ? `<p class="hint">Sesión centrada en esa zona. En sesiones largas se repiten ejercicios en circuito.</p>` : ""}
-      </div>
-
-      <div>
-        <p class="lbl">Nivel de hoy</p>
-        <div class="seg">
-          <button data-nivel="suave" class="${eleccionNivel === "suave" ? "on" : ""}">Suave</button>
-          <button data-nivel="perfil" class="${eleccionNivel === "perfil" ? "on" : ""}">Mi nivel (${u.nivel.toFixed(1)})</button>
-          <button data-nivel="fuerte" class="${eleccionNivel === "fuerte" ? "on" : ""}">Fuerte</button>
-        </div>
-        <p class="hint">Solo para hoy. Tu nivel guardado no cambia.</p>
-      </div>
-
-
-      <div class="frow" style="margin-top:14px">
-        <div>
-          <div class="nm">Entrenamiento por circuito</div>
-          <div class="hint">una vuelta de ejercicios que se repite, con lógica por grupos musculares</div>
-        </div>
-        <button class="tgl ${s.circuito ? "on" : ""}" data-accion="circuito" aria-pressed="${s.circuito}" aria-label="Circuito"><i></i></button>
-      </div>
       ${s.circuito ? `
-        <p class="lbl" style="margin-top:14px">Enfoque del día</p>
+        <p class="lbl">Grupos del día</p>
         <div class="chips">${ENFOQUES_DIA.map((e) => `<button class="chip ${s.enfoqueId === e.id ? "on" : ""}" data-enfoque="${e.id}">${esc(e.nombre)}</button>`).join("")}</div>
 
         <p class="lbl" style="margin-top:14px">Minutos por vuelta</p>
@@ -176,8 +152,39 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
               <button data-accion="reps-mas" aria-label="Más repeticiones">+</button>
             </div>
           </div>` : ""}
-        <p class="hint" style="margin-top:8px">Total aproximado: ${s.minutosPorVuelta * s.vueltas} min de trabajo + calentamiento.</p>
       ` : ""}
+
+      ${!s.circuito ? `
+      <div>
+        <p class="lbl">Enfoque · elige uno o varios</p>
+        <div class="chips">
+          ${chip("focus", "fuerza", "Fuerza", s.focus.includes("fuerza"))}
+          ${chip("focus", "cardio", "Cardio", s.focus.includes("cardio"))}
+          ${chip("focus", "movilidad", "Movilidad", s.focus.includes("movilidad"))}
+        </div>
+      </div>
+
+      <div>
+        <p class="lbl">Zona de trabajo</p>
+        <div class="chips">
+          ${(Object.keys(ETIQUETA_ZONA_TRABAJO) as ZonaTrabajo[])
+            .map((z) => chip("zona-trabajo", z, ETIQUETA_ZONA_TRABAJO[z], s.zonaTrabajo === z))
+            .join("")}
+        </div>
+        ${s.zonaTrabajo !== "todo" ? `<p class="hint">Sesión centrada en esa zona. En sesiones largas se repiten ejercicios en circuito.</p>` : ""}
+      </div>
+      ` : ""}
+
+      <div>
+        <p class="lbl">Nivel de hoy</p>
+        <div class="seg">
+          <button data-nivel="suave" class="${eleccionNivel === "suave" ? "on" : ""}">Suave</button>
+          <button data-nivel="perfil" class="${eleccionNivel === "perfil" ? "on" : ""}">Mi nivel (${u.nivel.toFixed(1)})</button>
+          <button data-nivel="fuerte" class="${eleccionNivel === "fuerte" ? "on" : ""}">Fuerte</button>
+        </div>
+        <p class="hint">Solo para hoy. Tu nivel guardado no cambia.</p>
+      </div>
+
 
       <div class="frow">
         <div>
@@ -203,15 +210,34 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
       <div>
         <p class="lbl">Duración</p>
         ${filaStepper("calentamientoMin", "Calentamiento", "min")}
-        ${filaStepper("durMin", "Entrenamiento", "min")}
+        ${
+          s.circuito
+            ? `<div class="frow">
+                 <div>
+                   <div class="nm">Entrenamiento</div>
+                   <div class="hint">${s.vueltas} vueltas × ${s.minutosPorVuelta} min</div>
+                 </div>
+                 <div class="derivado">${s.minutosPorVuelta * s.vueltas} min</div>
+               </div>
+               <p class="hint">Lo marca el circuito: cambia las vueltas o los minutos por vuelta para ajustarlo.</p>`
+            : filaStepper("durMin", "Entrenamiento", "min")
+        }
       </div>
 
-      <div>
-        <p class="lbl">Intervalos · cada ejercicio</p>
-        ${filaStepper("workSec", "Trabajo", "s")}
-        ${filaStepper("restSec", "Descanso", "s")}
-        <p class="hint">Con estos tiempos: ${numEjercicios} ejercicios de entrenamiento.</p>
-      </div>
+      ${
+        s.circuito && s.modoCircuito === "repeticiones"
+          ? ""
+          : `<div>
+              <p class="lbl">Intervalos · cada ejercicio</p>
+              ${filaStepper("workSec", "Trabajo", "s")}
+              ${filaStepper("restSec", "Descanso", "s")}
+              <p class="hint">${
+                s.circuito
+                  ? `Con estos tiempos, cada vuelta tendrá unos ${Math.max(3, Math.round((s.minutosPorVuelta * 60) / (s.workSec + s.restSec)))} ejercicios.`
+                  : `Con estos tiempos: ${numEjercicios} ejercicios de entrenamiento.`
+              }</p>
+            </div>`
+      }
 
       <button class="btn primary wide" data-accion="generar" style="margin-top:6px;">Generar sesión</button>
       <button class="btn wide" data-accion="guardar-plan">Guardar plantilla</button>
@@ -231,6 +257,7 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
 
     // Chips y toggles: cambian la clase .on EN EL SITIO (para que la transición
     // CSS se vea) y guardan el estado en silencio, sin repintar toda la vista.
+    if (d["modo-sesion"]) { configurador.fijarCircuito({ circuito: d["modo-sesion"] === "circuito" }); return; }
     if (d["enfoque"]) { configurador.fijarCircuito({ enfoqueId: d["enfoque"]! }); return; }
     if (d["minvuelta"]) { configurador.fijarCircuito({ minutosPorVuelta: Number(d["minvuelta"]) }); return; }
     if (d["descvuelta"]) { configurador.fijarCircuito({ descansoVueltaSec: Number(d["descvuelta"]) }); return; }
@@ -261,9 +288,6 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
     switch (d["accion"]) {
       case "volver":
         nav.aInicio();
-        break;
-      case "circuito":
-        configurador.fijarCircuito({ circuito: !configurador.obtener().circuito });
         break;
       case "vueltas-menos":
         configurador.fijarCircuito({ vueltas: Math.max(1, configurador.obtener().vueltas - 1) });
@@ -321,6 +345,8 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
               catalogo,
               {
                 ...cfg,
+                // La duración la marca el circuito, no el control de minutos.
+                durMin: s.minutosPorVuelta * s.vueltas,
                 minutosPorVuelta: s.minutosPorVuelta,
                 vueltas: s.vueltas,
                 descansoVueltaSec: s.descansoVueltaSec,
