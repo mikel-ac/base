@@ -263,7 +263,19 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
     void pintarMediaPrev();
   }
 
+  // Posición del scroll en la lista, para devolver al usuario a su sitio al
+  // volver del detalle. Y `modoAnterior` distingue ENTRAR en el detalle de un
+  // simple repintado (al marcar un chip, por ejemplo): solo al entrar hay que
+  // subir arriba del todo; si subiéramos en cada repintado, sería insufrible.
+  let scrollLista = 0;
+  let modoAnterior: "lista" | "edicion" | null = null;
+
   function render(): void {
+    const modo: "lista" | "edicion" = editandoId ? "edicion" : "lista";
+    const entrandoEnDetalle = modo === "edicion" && modoAnterior !== "edicion";
+    const volviendoALista = modo === "lista" && modoAnterior === "edicion";
+    if (entrandoEnDetalle) scrollLista = window.scrollY;
+
     if (editandoId) {
       const e = items.find((x) => x.id === editandoId);
       if (e) pintarEdicion(e);
@@ -274,6 +286,12 @@ export function montarGestor(ctx: Ctx, nav: Nav): () => void {
     } else {
       pintarLista();
     }
+
+    // El detalle SIEMPRE se abre por arriba: lo primero es el vídeo.
+    if (entrandoEnDetalle) window.scrollTo(0, 0);
+    // Y al volver, se recupera el punto de la lista donde estabas.
+    else if (volviendoALista) window.scrollTo(0, scrollLista);
+    modoAnterior = modo;
   }
 
   function guardar(): void {
