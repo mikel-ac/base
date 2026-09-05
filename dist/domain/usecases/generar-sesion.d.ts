@@ -1,4 +1,4 @@
-import type { ConfigSesion, PlanSesion } from "../entities/configuracion.js";
+import type { ConfigSesion, EjercicioAsignado, PlanSesion } from "../entities/configuracion.js";
 import type { Ejercicio } from "../entities/ejercicio.js";
 import type { Patron } from "../entities/tipos.js";
 import type { Resultado } from "../../core/resultado.js";
@@ -30,6 +30,9 @@ export declare function numCalentamientos(calentamientoMin: number): number;
  *   extra; nunca rompe las reglas anteriores.
  */
 export declare function seleccionBalanceada(pool: Ejercicio[], n: number, rng: Rng, enfasis?: Patron): Ejercicio[];
+/** Bloque de calentamiento: muestreo simple sin repetir (regla 5: fase propia). */
+export declare function elegirCalentamiento(catalogo: Ejercicio[], cfg: ConfigSesion, rng: Rng): Ejercicio[];
+export declare function asignar(e: Ejercicio, cfg: ConfigSesion): EjercicioAsignado;
 /**
  * Entrada única del motor. Devuelve un Resultado:
  * - ok(PlanSesion) si se pudo generar,

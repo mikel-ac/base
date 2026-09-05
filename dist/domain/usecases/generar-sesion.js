@@ -116,12 +116,12 @@ export function seleccionBalanceada(pool, n, rng, enfasis) {
     return resultado;
 }
 /** Bloque de calentamiento: muestreo simple sin repetir (regla 5: fase propia). */
-function elegirCalentamiento(catalogo, cfg, rng) {
+export function elegirCalentamiento(catalogo, cfg, rng) {
     const pool = filtrarCalentamientos(catalogo, cfg);
     const n = Math.min(numCalentamientos(cfg.calentamientoMin), pool.length);
     return barajar(pool, rng).slice(0, n);
 }
-function asignar(e, cfg) {
+export function asignar(e, cfg) {
     // El filtro del pool garantiza que existe variante (regla 7): el "!" es seguro.
     return { ejercicio: e, variante: varianteParaNivel(e, cfg.nivel, cfg.bajoImpacto) };
 }

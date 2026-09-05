@@ -133,13 +133,13 @@ export function seleccionBalanceada(
 }
 
 /** Bloque de calentamiento: muestreo simple sin repetir (regla 5: fase propia). */
-function elegirCalentamiento(catalogo: Ejercicio[], cfg: ConfigSesion, rng: Rng): Ejercicio[] {
+export function elegirCalentamiento(catalogo: Ejercicio[], cfg: ConfigSesion, rng: Rng): Ejercicio[] {
   const pool = filtrarCalentamientos(catalogo, cfg);
   const n = Math.min(numCalentamientos(cfg.calentamientoMin), pool.length);
   return barajar(pool, rng).slice(0, n);
 }
 
-function asignar(e: Ejercicio, cfg: ConfigSesion): EjercicioAsignado {
+export function asignar(e: Ejercicio, cfg: ConfigSesion): EjercicioAsignado {
   // El filtro del pool garantiza que existe variante (regla 7): el "!" es seguro.
   return { ejercicio: e, variante: varianteParaNivel(e, cfg.nivel, cfg.bajoImpacto)! };
 }

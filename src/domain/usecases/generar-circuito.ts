@@ -5,6 +5,7 @@ import type { ConfigSesion, EjercicioAsignado, PlanSesion } from "../entities/co
 import type { Resultado } from "../../core/resultado.js";
 import { fallo, ok } from "../../core/resultado.js";
 import { esViable, varianteParaNivel } from "./filtros.js";
+import { elegirCalentamiento, asignar } from "./generar-sesion.js";
 import type { Rng } from "../../core/util.js";
 import { barajar } from "../../core/util.js";
 
@@ -180,8 +181,11 @@ export function generarCircuito(
   }
   if (asignados.length === 0) return fallo("No se pudo montar el circuito con esa configuración.");
 
-  // El calentamiento se mantiene igual que en una sesión normal.
-  const calentamiento: EjercicioAsignado[] = [];
+  // El calentamiento se arma exactamente igual que en una sesión normal: no
+  // hay motivo para que un circuito lo trate distinto, y dejarlo vacío (como
+  // ocurría antes) hacía que la app se saltara el calentamiento entero, sin
+  // avisar, tanto en la previsualización como al entrenar.
+  const calentamiento: EjercicioAsignado[] = elegirCalentamiento(catalogo, cfg, rng).map((e) => asignar(e, cfg));
 
   return ok({
     cfg,
