@@ -49,5 +49,5 @@ export function expandirEntrenamiento(fijo, catalogo, nivel, bajoImpacto) {
         workSec: fijo.workSec,
         restSec: fijo.restSec,
     };
-    return ok({ plan: { calentamiento, principal, cfg }, omitidos });
+    return ok({ plan: { calentamiento, principal, cfg, circuito: fijo.circuito }, omitidos });
 }

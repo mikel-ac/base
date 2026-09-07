@@ -25,9 +25,23 @@ export interface LineaEntrenamiento {
     /** Referencia lógica al Ejercicio.id del catálogo. */
     ejercicioId: string;
 }
+/**
+ * Si el entrenamiento es un CIRCUITO, `principal` deja de ser "la sesión
+ * entera" para pasar a ser UNA VUELTA que el runner repite `vueltas` veces.
+ * Ausente (undefined) = entrenamiento corrido normal, como hasta ahora.
+ */
+export interface DatosCircuitoFijo {
+    vueltas: number;
+    descansoVueltaSec: number;
+    modo: "tiempo" | "repeticiones";
+    /** Repeticiones por ejercicio (solo en modo repeticiones). */
+    repeticiones?: number;
+}
 export interface EntrenamientoFijo {
     workSec: number;
     restSec: number;
     calentamiento: LineaEntrenamiento[];
     principal: LineaEntrenamiento[];
+    /** Presente solo si el entrenamiento es un circuito por vueltas. */
+    circuito?: DatosCircuitoFijo;
 }

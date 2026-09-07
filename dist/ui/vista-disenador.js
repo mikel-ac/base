@@ -30,6 +30,20 @@ export function montarDisenador(ctx, nav, planExistente) {
         calentamiento = planExistente.fijo.calentamiento.map((l) => ({ ...l }));
         principal = planExistente.fijo.principal.map((l) => ({ ...l }));
     }
+    // --- circuito: "principal" pasa a ser UNA VUELTA que se repite ---
+    let circuito = false;
+    let vueltas = 3;
+    let descansoVueltaSec = 60;
+    let modoCircuito = "tiempo";
+    let repeticiones = 12;
+    if (planExistente && esEntrenamientoFijo(planExistente) && planExistente.fijo.circuito) {
+        const c = planExistente.fijo.circuito;
+        circuito = true;
+        vueltas = c.vueltas;
+        descansoVueltaSec = c.descansoVueltaSec;
+        modoCircuito = c.modo;
+        repeticiones = c.repeticiones ?? 12;
+    }
     let usuario = null;
     let animado = false;
     // --- selector de ejercicios (overlay) ---
@@ -56,7 +70,14 @@ export function montarDisenador(ctx, nav, planExistente) {
     }
     function minutosEstimados() {
         const seg = totalHuecos() * (workSec + restSec);
-        return Math.max(0, Math.round(seg / 60));
+        if (!circuito)
+            return Math.max(0, Math.round(seg / 60));
+        // En circuito, `principal` es UNA vuelta: se repite, y se suma el
+        // descanso entre vueltas (vueltas - 1 descansos, no uno de más al final).
+        const segCalentamiento = calentamiento.reduce((s, l) => s + huecos(l), 0) * (workSec + restSec);
+        const segVuelta = principal.reduce((s, l) => s + huecos(l), 0) * (workSec + restSec);
+        const segDescansos = Math.max(0, vueltas - 1) * descansoVueltaSec;
+        return Math.max(0, Math.round((segCalentamiento + segVuelta * vueltas + segDescansos) / 60));
     }
     function idsEnUso() {
         const s = new Set();
@@ -102,6 +123,48 @@ export function montarDisenador(ctx, nav, planExistente) {
       <input id="ds-nombre" class="field" type="text" placeholder="Nombre del entrenamiento…"
              value="${esc(nombre)}" autocomplete="off" style="margin-top:4px" />
 
+      <div>
+        <p class="lbl" style="margin-top:14px">Tipo de sesión</p>
+        <div class="seg">
+          <button data-modo-diseno="corrida" class="${!circuito ? "on" : ""}">Sesión corrida</button>
+          <button data-modo-diseno="circuito" class="${circuito ? "on" : ""}">Por circuito</button>
+        </div>
+        <p class="hint">${circuito
+            ? "Diseñas UNA vuelta con los ejercicios que elijas; se repite las veces que digas."
+            : "Los ejercicios que añadas se hacen una vez, en el orden que los pongas."}</p>
+      </div>
+
+      ${circuito
+            ? `
+        <div class="ds-tiempos">
+          <div class="stp" style="justify-content:space-between; display:flex; align-items:center;">
+            <div><div class="nm">Vueltas</div><div class="hint">veces que repites la vuelta</div></div>
+            <div class="stp-c">
+              <button data-accion="ds-vueltas-menos" aria-label="Menos vueltas">−</button>
+              <span class="v">${vueltas}</span>
+              <button data-accion="ds-vueltas-mas" aria-label="Más vueltas">+</button>
+            </div>
+          </div>
+          <p class="lbl" style="margin-top:12px">Descanso entre vueltas</p>
+          <div class="chips">${[30, 45, 60, 90, 120].map((d) => `<button class="chip ${descansoVueltaSec === d ? "on" : ""}" data-ds-descvuelta="${d}">${d}s</button>`).join("")}</div>
+          <p class="lbl" style="margin-top:12px">Dentro de la vuelta</p>
+          <div class="chips">
+            <button class="chip ${modoCircuito === "tiempo" ? "on" : ""}" data-ds-modocirc="tiempo">Por tiempo</button>
+            <button class="chip ${modoCircuito === "repeticiones" ? "on" : ""}" data-ds-modocirc="repeticiones">Por repeticiones</button>
+          </div>
+          ${modoCircuito === "repeticiones"
+                ? `<div class="stp" style="justify-content:space-between; display:flex; align-items:center; margin-top:10px">
+                   <div><div class="nm">Repeticiones</div><div class="hint">avanzas tú con "Hecho"</div></div>
+                   <div class="stp-c">
+                     <button data-accion="ds-reps-menos" aria-label="Menos repeticiones">−</button>
+                     <span class="v">${repeticiones}</span>
+                     <button data-accion="ds-reps-mas" aria-label="Más repeticiones">+</button>
+                   </div>
+                 </div>`
+                : ""}
+        </div>`
+            : ""}
+
       <div class="ds-tiempos">
         <div class="frow">
           <span class="nm">Trabajo</span>
@@ -111,14 +174,16 @@ export function montarDisenador(ctx, nav, planExistente) {
             <button data-tiempo="workSec" data-dir="+" aria-label="Más trabajo">+</button>
           </div>
         </div>
-        <div class="frow">
-          <span class="nm">Descanso</span>
-          <div class="stp">
-            <button data-tiempo="restSec" data-dir="-" aria-label="Menos descanso">−</button>
-            <span class="v" id="ds-rest">${restSec} s</span>
-            <button data-tiempo="restSec" data-dir="+" aria-label="Más descanso">+</button>
-          </div>
-        </div>
+        ${circuito && modoCircuito === "repeticiones"
+            ? ""
+            : `<div class="frow">
+                <span class="nm">Descanso</span>
+                <div class="stp">
+                  <button data-tiempo="restSec" data-dir="-" aria-label="Menos descanso">−</button>
+                  <span class="v" id="ds-rest">${restSec} s</span>
+                  <button data-tiempo="restSec" data-dir="+" aria-label="Más descanso">+</button>
+                </div>
+              </div>`}
         <div class="frow">
           <span class="nm">Duración estimada</span>
           <span class="v ds-total" id="ds-total">~${minutosEstimados()} min</span>
@@ -126,7 +191,7 @@ export function montarDisenador(ctx, nav, planExistente) {
       </div>
 
       <div id="ds-cal">${htmlBloque("calentamiento", "Calentamiento")}</div>
-      <div id="ds-prin">${htmlBloque("principal", "Principal")}</div>
+      <div id="ds-prin">${htmlBloque("principal", circuito ? "La vuelta" : "Principal")}</div>
 
       <button class="btn primary wide" data-accion="guardar" style="margin-top:18px">Guardar entrenamiento</button>
       <p class="hint" style="text-align:center;margin-top:10px">
@@ -397,7 +462,7 @@ export function montarDisenador(ctx, nav, planExistente) {
         if (!usuario)
             return;
         if (principal.length === 0) {
-            aviso("Añade al menos un ejercicio al bloque principal.");
+            aviso(circuito ? "Añade al menos un ejercicio a la vuelta." : "Añade al menos un ejercicio al bloque principal.");
             return;
         }
         const campoNombre = raiz.querySelector("#ds-nombre");
@@ -407,6 +472,16 @@ export function montarDisenador(ctx, nav, planExistente) {
             restSec,
             calentamiento: calentamiento.map((l) => ({ ...l })),
             principal: principal.map((l) => ({ ...l })),
+            ...(circuito
+                ? {
+                    circuito: {
+                        vueltas,
+                        descansoVueltaSec,
+                        modo: modoCircuito,
+                        ...(modoCircuito === "repeticiones" ? { repeticiones } : {}),
+                    },
+                }
+                : {}),
         };
         try {
             await app.stores.planes.guardarFijo(usuario.id, n, fijo, editId);
@@ -473,7 +548,45 @@ export function montarDisenador(ctx, nav, planExistente) {
             }
             return;
         }
+        const modoDiseno = objetivo.closest("[data-modo-diseno]");
+        if (modoDiseno) {
+            circuito = modoDiseno.dataset["modoDiseno"] === "circuito";
+            pintar();
+            return;
+        }
+        const descVuelta = objetivo.closest("[data-ds-descvuelta]");
+        if (descVuelta) {
+            descansoVueltaSec = Number(descVuelta.dataset["dsDescvuelta"]);
+            pintar();
+            return;
+        }
+        const modoCirc = objetivo.closest("[data-ds-modocirc]");
+        if (modoCirc) {
+            modoCircuito = modoCirc.dataset["dsModocirc"];
+            pintar();
+            return;
+        }
         const accion = objetivo.closest("[data-accion]")?.dataset["accion"];
+        if (accion === "ds-vueltas-menos") {
+            vueltas = Math.max(1, vueltas - 1);
+            pintar();
+            return;
+        }
+        if (accion === "ds-vueltas-mas") {
+            vueltas = Math.min(10, vueltas + 1);
+            pintar();
+            return;
+        }
+        if (accion === "ds-reps-menos") {
+            repeticiones = Math.max(2, repeticiones - 1);
+            pintar();
+            return;
+        }
+        if (accion === "ds-reps-mas") {
+            repeticiones = Math.min(50, repeticiones + 1);
+            pintar();
+            return;
+        }
         if (accion === "volver") {
             // Recordar el nombre escrito por si el usuario vuelve (no persiste, pero
             // evita perder el texto si navega sin querer). Aquí simplemente salimos.

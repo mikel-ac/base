@@ -42,6 +42,17 @@ const ETIQUETA_ZONA_TRABAJO: Record<string, string> = {
 
 function resumenPlan(p: PlanGuardado): string {
   if (esEntrenamientoFijo(p)) {
+    const c = p.fijo.circuito;
+    if (c) {
+      // En circuito, "nº de ejercicios" confundiría (son los de UNA vuelta,
+      // no los de la sesión entera). Se muestra la estructura real.
+      const porVuelta = p.fijo.principal.length;
+      const partes = [
+        `${porVuelta} ejercicio${porVuelta === 1 ? "" : "s"} × ${c.vueltas} vuelta${c.vueltas === 1 ? "" : "s"}`,
+        c.modo === "repeticiones" ? `${c.repeticiones ?? 12} reps` : `${p.fijo.workSec}/${p.fijo.restSec}s`,
+      ];
+      return partes.join(" · ");
+    }
     const total = p.fijo.calentamiento.length + p.fijo.principal.length;
     const partes = [`${total} ejercicio${total === 1 ? "" : "s"}`, `${p.fijo.workSec}/${p.fijo.restSec}s`];
     return partes.join(" · ");
