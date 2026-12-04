@@ -44,6 +44,8 @@ export function montarGestor(ctx, nav) {
     /** ids sin vídeo (se rellena en segundo plano al abrir el Gestor). */
     const sinVideo = new Set();
     let videoComprobado = false;
+    /** Cuenta que no es la dueña del catálogo común: solo puede ver y ocultar. */
+    let soloLectura = ctx.app.sync.catalogoSoloLectura();
     raiz.classList.add("sin-nav");
     function filtrados() {
         const q = busca.trim().toLowerCase();
@@ -102,9 +104,11 @@ export function montarGestor(ctx, nav) {
         raiz.innerHTML = `
       <button class="back" data-accion="volver">← Ajustes</button>
       <h1 class="scr-title">Gestor de ejercicios</h1>
-      <button class="btn primary wide" data-accion="nuevo">+ Nuevo ejercicio</button>
+      ${soloLectura
+            ? `<p class="hint" style="margin-top:0">El catálogo lo mantiene quien te pasó la app. Aquí puedes ver los ejercicios y ocultar los que no quieras que te salgan.</p>`
+            : `<button class="btn primary wide" data-accion="nuevo">+ Nuevo ejercicio</button>`}
       <button class="btn wide" data-accion="disenar" style="margin-top:8px">✎ Diseñar entrenamiento a medida</button>
-      <details class="copias-plegable" style="margin-top:8px">
+      <details class="copias-plegable" style="margin-top:8px" ${soloLectura ? "hidden" : ""}>
         <summary>Copias de seguridad y traspaso</summary>
         <div class="row" style="margin-top:8px">
           <button class="btn" style="flex:1" data-accion="exportar">Exportar datos</button>
@@ -189,7 +193,26 @@ export function montarGestor(ctx, nav) {
       <div class="chips" id="g-goma">${ninguno}${chips}</div>
       <p class="hint" style="margin-top:6px">Se mostrará en la pantalla de sesión. Edita los colores disponibles desde Ajustes.</p>`;
     }
+    /** Ficha de solo lectura: vídeo, explicación y el interruptor de ocultar. */
+    function pintarLectura(e) {
+        const claves = (e.claves ?? []).map((c) => `<li>${esc(c)}</li>`).join("");
+        raiz.innerHTML = `
+      <button class="back" data-accion="volver-lista">← Todos los ejercicios</button>
+      <h1 class="scr-title">${esc(e.nombre)}</h1>
+      <div id="g-media-prev" class="mediabox"></div>
+      <p class="hint">${esc(ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)])}${e.porLados ? " · dos lados" : ""}${e.materiales.length ? " · " + esc(textoMaterial(e.materiales)) : ""}</p>
+      <div class="frow" style="margin-top:14px">
+        <div><div class="nm">Ocultar</div><div class="hint">no saldrá al generar tus entrenamientos (no se borra)</div></div>
+        <button class="tgl ${ocultos.has(e.id) ? "on" : ""}" data-accion="toggle-oculto" aria-pressed="${ocultos.has(e.id)}"><i></i></button>
+      </div>
+      ${e.consejo ? `<p class="lbl" style="margin-top:14px">Indicaciones</p><p>${esc(e.consejo)}</p>` : ""}
+      ${claves ? `<p class="lbl" style="margin-top:14px">Claves</p><ul class="klist">${claves}</ul>` : ""}
+    `;
+        void pintarMediaPrev();
+    }
     function pintarEdicion(e) {
+        if (soloLectura)
+            return pintarLectura(e);
         ztSel = zonaTrabajoDe(e);
         tipoSel = e.tipo;
         unilatSel = !!e.porLados;
@@ -604,6 +627,17 @@ export function montarGestor(ctx, nav) {
     raiz.addEventListener("input", (ev) => void alCambiar(ev));
     render();
     void comprobarVideos();
+    // Si hay cuenta, se confirma si es la dueña del catálogo (puede tardar un
+    // momento la primera vez) y se repinta si cambia el modo.
+    if (ctx.app.sync.obtenerUsuario()) {
+        void ctx.app.sync.comprobarDueno().then(() => {
+            const ahora = ctx.app.sync.catalogoSoloLectura();
+            if (ahora !== soloLectura) {
+                soloLectura = ahora;
+                render();
+            }
+        });
+    }
     return () => {
         raiz.removeEventListener("click", alPulsar);
         raiz.classList.remove("sin-nav");

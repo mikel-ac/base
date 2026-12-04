@@ -79,7 +79,7 @@ declare module "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js
   export function collection(db: Firestore, path: string, ...segments: string[]): CollectionReference;
   export function getDoc(ref: DocumentReference): Promise<DocumentSnapshot>;
   export function getDocs(ref: CollectionReference): Promise<QuerySnapshot>;
-  export function setDoc(ref: DocumentReference, data: Record<string, unknown>): Promise<void>;
+  export function setDoc(ref: DocumentReference, data: Record<string, unknown>, opciones?: { merge?: boolean }): Promise<void>;
   export function deleteDoc(ref: DocumentReference): Promise<void>;
   export function writeBatch(db: Firestore): WriteBatch;
   export function serverTimestamp(): unknown;

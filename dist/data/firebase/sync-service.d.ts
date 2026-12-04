@@ -40,6 +40,8 @@ export declare class SyncService {
     private estado;
     private escuchas;
     private ultimaSync;
+    /** ¿Dueña del catálogo común? null = aún no se sabe. */
+    private dueno;
     constructor(deps: SyncDeps);
     suscribirEstado(cb: (e: EstadoSync) => void): () => void;
     private fijarEstado;
@@ -56,6 +58,19 @@ export declare class SyncService {
     private sincronizarPerfil;
     private sincronizarSesiones;
     private sincronizarPlanes;
+    /**
+     * ¿Es esta cuenta la DUEÑA del catálogo común? Solo la dueña puede
+     * escribirlo (regla de Firestore). Se averigua con una escritura vacía
+     * (merge sin campos: no cambia nada): si las reglas la aceptan, es la dueña.
+     * Se recuerda por cuenta en este dispositivo.
+     */
+    comprobarDueno(): Promise<boolean | null>;
+    /** Olvida lo comprobado y vuelve a mirar si eres la dueña del catálogo. */
+    recomprobarDueno(): Promise<boolean | null>;
+    /** null = aún no se sabe; true/false = dueña o no del catálogo común. */
+    esDuenoCatalogo(): boolean | null;
+    /** true si hay sesión iniciada y NO eres la dueña del catálogo (solo lectura). */
+    catalogoSoloLectura(): boolean;
     private sincronizarCatalogo;
     /** Marca de tiempo local del catálogo, para decidir quién gana. */
     private leerTsCatalogoLocal;

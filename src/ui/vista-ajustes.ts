@@ -120,6 +120,11 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         <button class="link" data-accion="copiar-uid" style="margin-left:auto;padding:0 4px">Copiar</button>
       </div>
       <p class="hint">El UID solo hace falta para administrar el catálogo común.</p>
+      <div class="uid-fila">
+        <span class="hint" style="margin:0">Catálogo común</span>
+        <span class="hint" style="margin:0 0 0 8px;font-weight:700">${app.sync.esDuenoCatalogo() === true ? "lo editas tú" : app.sync.esDuenoCatalogo() === false ? "solo lectura" : "sin comprobar"}</span>
+        <button class="link" data-accion="recomprobar-dueno" style="margin-left:auto;padding:0 4px">Comprobar</button>
+      </div>
       </details>
       <button class="btn wide" data-accion="logout" style="color:var(--danger-ink);border-color:var(--danger-soft);margin-top:6px">Cerrar sesión</button>`;
   }
@@ -217,10 +222,10 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         <p class="lbl">Ejercicios y herramientas</p>
         <button class="btn wide" data-accion="gestor">Gestor de ejercicios</button>
         <p class="hint">Vídeos que faltan, ocultar ejercicios, editar o crear nuevos.</p>
-        <button class="btn wide" data-accion="asignar-musculos" style="margin-top:10px">Asignar músculos automáticamente</button>
+${app.sync.catalogoSoloLectura() ? "" : `        <button class="btn wide" data-accion="asignar-musculos" style="margin-top:10px">Asignar músculos automáticamente</button>
         <p class="hint">Rellena los músculos de los ejercicios que no los tengan, deduciéndolos del nombre. No toca los que ya estén asignados.</p>
         <button class="btn wide" data-accion="colores-goma" style="margin-top:10px">Colores de goma</button>
-        <p class="hint">Editar la lista de colores que puedes asignar a los ejercicios con gomas.</p>
+        <p class="hint">Editar la lista de colores que puedes asignar a los ejercicios con gomas.</p>`}
       </div>
       <p class="hint" style="text-align:center;margin-top:18px">Base · versión ${VERSION_APP}</p>
       ${htmlNav("ajustes")}
@@ -312,6 +317,13 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
       void cerrarSesion()
         .then(() => aviso("Sesión cerrada."))
         .catch(() => aviso("No se pudo cerrar sesión."));
+      return;
+    }
+    if (d["accion"] === "recomprobar-dueno") {
+      void app.sync.recomprobarDueno().then((si) => {
+        aviso(si === true ? "Puedes editar el catálogo común." : si === false ? "El catálogo común es de solo lectura para esta cuenta." : "No se pudo comprobar ahora (¿sin conexión?).");
+        actualizarBloqueCuenta();
+      });
       return;
     }
     if (d["accion"] === "sync-ahora") {

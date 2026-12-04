@@ -8,6 +8,8 @@ export class SyncService {
     estado = "desconectado";
     escuchas = new Set();
     ultimaSync = null;
+    /** ¿Dueña del catálogo común? null = aún no se sabe. */
+    dueno = null;
     constructor(deps) {
         this.deps = deps;
     }
@@ -38,6 +40,7 @@ export class SyncService {
     async fijarUsuario(user) {
         this.user = user;
         this.uid = user?.uid ?? null;
+        this.dueno = null;
         if (!user) {
             this.fijarEstado("desconectado");
             return;
@@ -178,12 +181,74 @@ export class SyncService {
     // solo el dueño. Si la escritura falla por permisos, seguimos con lo
     // remoto (los no-dueños simplemente descargan y aplican).
     // ------------------------------------------------------------------
+    /**
+     * ¿Es esta cuenta la DUEÑA del catálogo común? Solo la dueña puede
+     * escribirlo (regla de Firestore). Se averigua con una escritura vacía
+     * (merge sin campos: no cambia nada): si las reglas la aceptan, es la dueña.
+     * Se recuerda por cuenta en este dispositivo.
+     */
+    async comprobarDueno() {
+        if (!this.uid)
+            return null;
+        const clave = `base.dueno.${this.uid}`;
+        const guardado = localStorage.getItem(clave);
+        if (guardado === "1" || guardado === "0") {
+            this.dueno = guardado === "1";
+            return this.dueno;
+        }
+        try {
+            const { db, dbApi } = await obtenerFirebase();
+            await dbApi.setDoc(dbApi.doc(db, "catalogo", "estado"), {}, { merge: true });
+            this.dueno = true;
+        }
+        catch (e) {
+            const codigo = e?.code ?? "";
+            // Solo un "sin permiso" claro dice que no eres la dueña; otro error
+            // (sin red…) no se recuerda, para volver a probar.
+            if (!/permission/i.test(codigo))
+                return null;
+            this.dueno = false;
+        }
+        try {
+            localStorage.setItem(clave, this.dueno ? "1" : "0");
+        }
+        catch { /* nada */ }
+        return this.dueno;
+    }
+    /** Olvida lo comprobado y vuelve a mirar si eres la dueña del catálogo. */
+    async recomprobarDueno() {
+        if (this.uid)
+            try {
+                localStorage.removeItem(`base.dueno.${this.uid}`);
+            }
+            catch { /* nada */ }
+        this.dueno = null;
+        return this.comprobarDueno();
+    }
+    /** null = aún no se sabe; true/false = dueña o no del catálogo común. */
+    esDuenoCatalogo() {
+        return this.dueno;
+    }
+    /** true si hay sesión iniciada y NO eres la dueña del catálogo (solo lectura). */
+    catalogoSoloLectura() {
+        return !!this.uid && this.dueno === false;
+    }
     async sincronizarCatalogo() {
         const { db, dbApi } = await obtenerFirebase();
         const ref = dbApi.doc(db, "catalogo", "estado");
+        const esDueno = await this.comprobarDueno();
         const snap = await dbApi.getDoc(ref);
         const local = exportarTextos();
         const localTs = this.leerTsCatalogoLocal();
+        // Si no eres la dueña, el catálogo común SIEMPRE manda: así nunca te
+        // quedas descolgada de sus actualizaciones por un retoque local.
+        // (Si no se pudo saber, se sigue como siempre: gana lo más reciente.)
+        if (esDueno === false && snap.exists()) {
+            const remoto = snap.data();
+            importarTextos({ overrides: remoto.overrides, anadidos: remoto.anadidos, borrados: remoto.borrados, coloresGoma: remoto.coloresGoma });
+            this.guardarTsCatalogoLocal(remoto.actualizadoEn ?? 0);
+            return;
+        }
         if (snap.exists()) {
             const remoto = snap.data();
             const remotoTs = remoto.actualizadoEn ?? 0;
