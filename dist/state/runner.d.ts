@@ -41,6 +41,11 @@ export interface RunnerState {
     repeticiones: number;
     workSec: number;
     restSec: number;
+    /**
+     * Segundos transcurridos (sin contar pausas) desde que empezó el bloque
+     * principal. Sirve para registrar el tiempo REAL si terminas antes.
+     */
+    principalSec: number;
 }
 export type EventoRunner = {
     tipo: "TICK";

@@ -93,8 +93,12 @@ export function generarCircuito(catalogo, cfg, rng) {
     // de llenarse de core solo porque el catálogo tiene más ejercicios de core.
     const grupos = [...porGrupo.keys()];
     const elegidos = [];
+    // Huecos ocupados de la vuelta. Un ejercicio por lados (plancha lateral,
+    // zancada…) ocupa DOS huecos: se hace un lado y luego el otro, cada uno con
+    // su intervalo completo. Así una vuelta de 10 min sigue durando 10 min.
+    let huecos = 0;
     let turno = 0;
-    while (elegidos.length < porVuelta && grupos.length > 0) {
+    while (huecos < porVuelta && grupos.length > 0) {
         const idx = turno % grupos.length;
         const lista = porGrupo.get(grupos[idx]);
         const siguiente = lista.shift();
@@ -103,8 +107,11 @@ export function generarCircuito(catalogo, cfg, rng) {
             // haber dado de alta a mano uno que ya venía de fábrica), no queremos el
             // mismo ejercicio dos veces en la misma vuelta.
             const yaEsta = elegidos.some((x) => x.nombre.trim().toLowerCase() === siguiente.nombre.trim().toLowerCase());
-            if (!yaEsta) {
+            const necesita = siguiente.porLados ? 2 : 1;
+            const cabe = huecos + necesita <= porVuelta || elegidos.length === 0;
+            if (!yaEsta && cabe) {
                 elegidos.push(siguiente);
+                huecos += necesita;
                 turno++;
             }
         }
@@ -117,7 +124,11 @@ export function generarCircuito(catalogo, cfg, rng) {
     const asignados = [];
     for (const e of ordenados) {
         const variante = varianteParaNivel(e, cfg.nivel, cfg.bajoImpacto);
-        if (variante)
+        if (!variante)
+            continue;
+        // Por lados: dos pasos seguidos (lado 1 y lado 2), igual que en la sesión corrida.
+        asignados.push({ ejercicio: e, variante });
+        if (e.porLados)
             asignados.push({ ejercicio: e, variante });
     }
     if (asignados.length === 0)
@@ -134,5 +145,26 @@ export function generarCircuito(catalogo, cfg, rng) {
         vueltas: cfg.vueltas,
         descansoVueltaSec: cfg.descansoVueltaSec,
         porVuelta: asignados.length,
+    });
+}
+/**
+ * Plan listo para ejecutar de una sesión por series: genera la vuelta y le
+ * pega los datos de circuito (vueltas, descanso, modo). Es la única puerta
+ * para crear series, de modo que "Otra lista" regenera exactamente lo mismo.
+ */
+export function generarPlanSeries(catalogo, cfg, opciones, rng) {
+    const res = generarCircuito(catalogo, { ...cfg, durMin: cfg.minutosPorVuelta * cfg.vueltas }, rng);
+    if (!res.ok)
+        return res;
+    return ok({
+        cfg: res.valor.cfg,
+        calentamiento: res.valor.calentamiento,
+        principal: res.valor.principal,
+        circuito: {
+            vueltas: cfg.vueltas,
+            descansoVueltaSec: cfg.descansoVueltaSec,
+            modo: opciones.modo,
+            ...(opciones.modo === "repeticiones" ? { repeticiones: opciones.repeticiones ?? 12 } : {}),
+        },
     });
 }

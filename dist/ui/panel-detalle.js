@@ -14,7 +14,15 @@ import { abrirSelectorSustitucion } from "./selector-sustitucion.js";
  * repetir). Es una edición EN MEMORIA sobre este plan; si el usuario cierra sin
  * empezar, no persiste nada. Al empezar, se usa el plan ya con las sustituciones.
  */
-export function mostrarDetallePlan(catalogo, planInicial, titulo, alEmpezar) {
+export function mostrarDetallePlan(catalogo, planInicial, titulo, alEmpezar, 
+/**
+ * Cómo hacer "Otra lista". Sin indicar: sesión corrida con la misma
+ * configuración. null: no se ofrece (entrenamientos a medida, cuyos
+ * ejercicios los eligió el usuario). Las series pasan su propio generador
+ * para que la lista nueva siga siendo de series (antes salía una sesión
+ * corrida enorme sin vueltas).
+ */
+regenerar) {
     let plan = {
         ...planInicial,
         calentamiento: [...planInicial.calentamiento],
@@ -42,7 +50,7 @@ export function mostrarDetallePlan(catalogo, planInicial, titulo, alEmpezar) {
         <h3>Entrenamiento (${plan.principal.length})</h3>
         <ol>${plan.principal.map((a, i) => filaHTML(a, "principal", i)).join("")}</ol>
         <div class="row">
-          <button class="btn" data-accion="regenerar">Regenerar</button>
+          ${regenerar === null ? "" : `<button class="btn" data-accion="regenerar">Otra lista</button>`}
           <button class="btn primary" data-accion="empezar">Empezar</button>
         </div>
       </div>`;
@@ -116,14 +124,14 @@ export function mostrarDetallePlan(catalogo, planInicial, titulo, alEmpezar) {
         }
         if (accion === "regenerar") {
             void confirmar({
-                titulo: "¿Generar otra sesión?",
-                texto: "Se creará una sesión distinta y se perderán las sustituciones que hayas hecho.",
+                titulo: "¿Generar otra lista?",
+                texto: "Se creará una lista distinta y se perderán los cambios que hayas hecho.",
                 aceptar: "Generar otra",
                 cancelar: "Conservar esta",
             }).then((ok) => {
                 if (!ok)
                     return;
-                const res = generarSesion(catalogo, plan.cfg);
+                const res = regenerar ? regenerar() : generarSesion(catalogo, plan.cfg);
                 if (res.ok) {
                     plan = { ...res.valor, calentamiento: [...res.valor.calentamiento], principal: [...res.valor.principal] };
                     render();

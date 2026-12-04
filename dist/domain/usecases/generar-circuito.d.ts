@@ -46,3 +46,14 @@ export declare function generarCircuito(catalogo: Ejercicio[], cfg: ConfigCircui
     descansoVueltaSec: number;
     porVuelta: number;
 }>;
+/** Opciones de una sesión por SERIES (lo que en la interfaz se llama "series"). */
+export interface OpcionesSeries {
+    modo: "tiempo" | "repeticiones";
+    repeticiones?: number;
+}
+/**
+ * Plan listo para ejecutar de una sesión por series: genera la vuelta y le
+ * pega los datos de circuito (vueltas, descanso, modo). Es la única puerta
+ * para crear series, de modo que "Otra lista" regenera exactamente lo mismo.
+ */
+export declare function generarPlanSeries(catalogo: Ejercicio[], cfg: ConfigCircuito, opciones: OpcionesSeries, rng: Rng): Resultado<PlanSesion>;

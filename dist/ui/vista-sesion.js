@@ -225,6 +225,8 @@ export function leerSesionActiva() {
         // Compatibilidad con sesiones guardadas antes de existir este campo.
         if (typeof d.estado.transCalSec !== "number")
             d.estado.transCalSec = 5;
+        if (typeof d.estado.principalSec !== "number")
+            d.estado.principalSec = 0;
         return d;
     }
     catch {
@@ -249,13 +251,39 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
     let reloj;
     let claveUltimoPintado = "";
     let animado = false;
+    /** true si el usuario pulsó "Terminar" antes de acabar. */
+    let terminadoAntes = false;
+    /**
+     * Lo que se registra en el historial. Si terminas antes de tiempo, se
+     * guarda el tiempo REAL del bloque principal y solo los ejercicios que
+     * llegaste a hacer (antes se guardaba la sesión entera como completada).
+     */
+    function planFinal(s) {
+        if (!terminadoAntes)
+            return plan;
+        const empezado = (i) => i < s.indice || (i === s.indice && s.fase === "trabajo");
+        const hechos = s.pasos.filter((p, i) => p.bloque === "principal" && empezado(i));
+        const pasoVuelta2 = hechos.some((p) => (p.vuelta ?? 1) >= 2);
+        const principal = pasoVuelta2 ? plan.principal : hechos.map((p) => p.asignado);
+        const durMin = principal.length === 0 ? 0 : Math.max(1, Math.round((s.principalSec ?? 0) / 60));
+        return { ...plan, principal, cfg: { ...plan.cfg, durMin } };
+    }
     raiz.classList.add("sin-nav");
+    /** Dentro de una racha de pasos iguales seguidos, ¿el paso i es el 1º de su pareja? */
+    function esPrimeroDePar(i) {
+        const pasos = runner.obtener().pasos;
+        const id = pasos[i]?.asignado.ejercicio.id;
+        let k = i;
+        while (k > 0 && pasos[k - 1]?.asignado.ejercicio.id === id && pasos[k - 1]?.vuelta === pasos[i]?.vuelta)
+            k--;
+        return (i - k) % 2 === 0;
+    }
     function pintar(s) {
         if (s.fase === "fin") {
             borrarSesionActiva();
             // Deja un registro pendiente (vacío de anotaciones) para que la pantalla
             // "¿Qué tal la sesión?" sobreviva a recargas y espere tu decisión.
-            guardarRegistroPendiente({ plan, valoracion: null, kcal: "", nota: "" });
+            guardarRegistroPendiente({ plan: planFinal(s), valoracion: null, kcal: "", nota: "" });
             return;
         }
         guardarSesionActiva(plan, s);
@@ -279,6 +307,10 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
         const esModoReps = s.modoRepeticiones && s.fase === "trabajo" && paso.bloque === "principal";
         const esDescansoOPrep = s.fase === "descanso" || s.fase === "prep" || s.fase === "prep-principal" || s.fase === "transicion-cal" || s.fase === "descanso-vuelta";
         const bloqueTexto = paso.bloque === "calentamiento" ? "Calentamiento" : "Entrenamiento";
+        // Ejercicios por lados: el mismo ejercicio dos pasos seguidos = lado 1 y lado 2.
+        const ladoTexto = paso.asignado.ejercicio.porLados
+            ? esPrimeroDePar(s.indice) ? " · Lado 1 de 2" : " · Lado 2 de 2"
+            : "";
         raiz.innerHTML = `
       <div class="runner">
         <div class="rhd">
@@ -300,7 +332,7 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
           </div>
           <div class="ex b-info">
             <div class="ex-n">${esDescansoOPrep ? "Siguiente: " : ""}${esc(paso.asignado.ejercicio.nombre)}</div>
-            <div class="ex-v">${esc(paso.asignado.variante.nombre)}</div>
+            <div class="ex-v">${esc(paso.asignado.variante.nombre)}${ladoTexto}</div>
             <div class="zona-tag">Trabaja: ${ZONA_TEXTO[paso.asignado.ejercicio.patron] ?? "Global"}</div>
             ${(() => {
             const goma = colorGomaPorId(paso.asignado.ejercicio.gomaColorId);
@@ -346,11 +378,13 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
         }
     }
     function despachar(ev) {
+        // Un toque del usuario (saltar, pausa…) reinicia el segundo en curso.
+        ultimoTick = Date.now();
         const efectos = runner.despachar(ev);
         sonarEfectos(efectos);
         if (runner.obtener().fase === "fin") {
             window.clearInterval(reloj);
-            nav.aRegistrar(plan);
+            nav.aRegistrar(planFinal(runner.obtener()));
         }
     }
     /** Abre un panel pausando; al cerrar reanuda solo si no estaba en pausa. */
@@ -398,8 +432,10 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
                         cancelar: "Seguir entrenando",
                         peligro: true,
                     }).then((ok) => {
-                        if (ok)
+                        if (ok) {
+                            terminadoAntes = true;
                             despachar({ tipo: "TERMINAR" });
+                        }
                         else
                             alCerrar();
                     });
@@ -417,7 +453,42 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
     raiz.addEventListener("click", alPulsar);
     raiz.addEventListener("input", alDeslizar);
     const desuscribir = runner.suscribir(pintar);
-    reloj = window.setInterval(() => despachar({ tipo: "TICK" }), 1000);
+    // RELOJ REAL: no se fía de que el intervalo llegue cada segundo. Si sales
+    // un momento de la app, el móvil congela los temporizadores; al volver se
+    // cuentan los segundos que pasaron de verdad (salvo que estuviera en pausa).
+    let ultimoTick = Date.now();
+    function ponerseAlDia() {
+        const ahora = Date.now();
+        const n = Math.floor((ahora - ultimoTick) / 1000);
+        if (n <= 0)
+            return;
+        ultimoTick += n * 1000;
+        if (runner.obtener().pausado)
+            return;
+        const pendientes = Math.min(n, 6 * 3600);
+        let efectosUltimos = [];
+        for (let i = 0; i < pendientes; i++) {
+            const efectos = runner.despachar({ tipo: "TICK" });
+            // Al ponerse al día tras volver, solo suena el último aviso (no una ráfaga).
+            if (i >= pendientes - 1)
+                efectosUltimos = efectos;
+            if (runner.obtener().fase === "fin") {
+                efectosUltimos = efectos;
+                break;
+            }
+        }
+        sonarEfectos(efectosUltimos);
+        if (runner.obtener().fase === "fin") {
+            window.clearInterval(reloj);
+            nav.aRegistrar(planFinal(runner.obtener()));
+        }
+    }
+    function alVolver() {
+        if (document.visibilityState === "visible")
+            ponerseAlDia();
+    }
+    document.addEventListener("visibilitychange", alVolver);
+    reloj = window.setInterval(ponerseAlDia, 250);
     sesionViva = true;
     if (hayWakeLockNativo())
         void pedirWake();
@@ -425,6 +496,7 @@ export function montarSesion(ctx, nav, plan, estadoInicial) {
         activarVideoDespierta();
     return () => {
         window.clearInterval(reloj);
+        document.removeEventListener("visibilitychange", alVolver);
         desuscribir();
         raiz.removeEventListener("click", alPulsar);
         raiz.removeEventListener("input", alDeslizar);

@@ -4,7 +4,7 @@ import { clamp, redondear2 } from "../core/util.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import { mostrarDetallePlan } from "./panel-detalle.js";
 import { confirmarResumen, pedirTexto } from "./dialogo.js";
-import { ENFOQUES_DIA, generarCircuito } from "../domain/usecases/generar-circuito.js";
+import { ENFOQUES_DIA, generarPlanSeries } from "../domain/usecases/generar-circuito.js";
 /** Etiquetas legibles del tipo de entrenamiento (para el repaso previo). */
 const FOCUS_ETIQUETA = {
     fuerza: "Fuerza",
@@ -330,32 +330,23 @@ export function montarConfigurador(ctx, nav) {
                     if (!seguir)
                         return;
                     if (s.circuito) {
-                        // Circuito: una vuelta con lógica muscular, repetida N veces.
+                        // Series: una vuelta con lógica muscular, repetida N veces.
                         const cfg = configurador.configPara(u);
-                        const res = generarCircuito(catalogo, {
+                        const crear = () => generarPlanSeries(catalogo, {
                             ...cfg,
-                            // La duración la marca el circuito, no el control de minutos.
                             durMin: s.minutosPorVuelta * s.vueltas,
                             minutosPorVuelta: s.minutosPorVuelta,
                             vueltas: s.vueltas,
                             descansoVueltaSec: s.descansoVueltaSec,
                             enfoqueId: s.enfoqueId,
-                        }, Math.random);
+                        }, { modo: s.modoCircuito, repeticiones: s.repeticiones }, Math.random);
+                        const res = crear();
                         if (!res.ok) {
                             aviso(res.error);
                             return;
                         }
-                        const plan = {
-                            ...res.valor,
-                            circuito: {
-                                vueltas: s.vueltas,
-                                descansoVueltaSec: s.descansoVueltaSec,
-                                modo: s.modoCircuito,
-                                ...(s.modoCircuito === "repeticiones" ? { repeticiones: s.repeticiones } : {}),
-                            },
-                        };
-                        const enf = ENFOQUES_DIA.find((e) => e.id === s.enfoqueId)?.nombre ?? "Circuito";
-                        mostrarDetallePlan(catalogo, plan, `${enf} · ${s.vueltas} vueltas`, (p) => nav.aSesion(p));
+                        const enf = ENFOQUES_DIA.find((e) => e.id === s.enfoqueId)?.nombre ?? "Series";
+                        mostrarDetallePlan(catalogo, res.valor, `${enf} · ${s.vueltas} series`, (p) => nav.aSesion(p), crear);
                         return;
                     }
                     const res = configurador.generar(catalogo, u);

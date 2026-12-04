@@ -139,7 +139,7 @@ export function montarPlanes(ctx, nav) {
                     if (res.valor.omitidos.length > 0) {
                         aviso(`Se omitieron ${res.valor.omitidos.length} ejercicio(s) no disponibles hoy.`);
                     }
-                    mostrarDetallePlan(catalogo, res.valor.plan, `A medida: ${plan.nombre}`, (p) => nav.aSesion(p));
+                    mostrarDetallePlan(catalogo, res.valor.plan, `A medida: ${plan.nombre}`, (p) => nav.aSesion(p), null);
                 }
                 else {
                     const res = generarSesion(catalogo, cfgParaUsar(plan.cfg, u));

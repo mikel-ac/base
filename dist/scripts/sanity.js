@@ -1,3 +1,4 @@
+import { generarPlanSeries } from "../domain/usecases/generar-circuito.js";
 /**
  * PRUEBAS DE HUMO de la lógica pura contra el catálogo real.
  * Se ejecutan con `npm run sanity`. Si algo viola una regla del PRD,
@@ -240,5 +241,24 @@ if (planPrueba.ok) {
     // Terminar anticipado
     const anticipado = reducirRunner(crearRunner(planPrueba.valor, 3), { tipo: "TERMINAR" });
     comprobar(anticipado.estado.fase === "fin", "runner: TERMINAR corta la sesión");
+}
+// ---- Series: ejercicios por lados ocupan dos huecos y van en pareja ----
+{
+    const conLados = catalogo.map((e) => ["plancha_lateral", "zancadas"].includes(e.id) || e.nombre === "Plancha lateral" || e.nombre === "Zancadas" ? { ...e, porLados: true } : e);
+    for (let semilla = 1; semilla <= 60; semilla++) {
+        const r = generarPlanSeries(conLados, { ...cfgBase, focus: ["fuerza", "cardio"], material: ["esterilla", "banda", "goma_mangos", "tabla"], molestias: [], bajoImpacto: false, minutosPorVuelta: 10, vueltas: 3, descansoVueltaSec: 60, enfoqueId: "cuerpo_entero", workSec: 40, restSec: 20 }, { modo: "tiempo" }, crearRngConSemilla(semilla));
+        comprobar(r.ok, `series ${semilla}: se generan`);
+        if (!r.ok)
+            continue;
+        comprobar(r.valor.principal.length === 10, `series ${semilla}: 10 huecos en 10 min a 40/20 (hay ${r.valor.principal.length})`);
+        comprobar(r.valor.circuito?.vueltas === 3, `series ${semilla}: conserva las 3 series`);
+        const p = r.valor.principal;
+        p.forEach((a, i) => {
+            if (!a.ejercicio.porLados)
+                return;
+            const enPareja = p[i + 1]?.ejercicio.id === a.ejercicio.id || p[i - 1]?.ejercicio.id === a.ejercicio.id;
+            comprobar(enPareja, `series ${semilla}: ${a.ejercicio.nombre} lleva sus dos lados seguidos`);
+        });
+    }
 }
 console.log(`OK · ${pruebas} comprobaciones pasadas.`);

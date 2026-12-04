@@ -45,6 +45,11 @@ export interface RunnerState {
   repeticiones: number;
   workSec: number;
   restSec: number;
+  /**
+   * Segundos transcurridos (sin contar pausas) desde que empezó el bloque
+   * principal. Sirve para registrar el tiempo REAL si terminas antes.
+   */
+  principalSec: number;
 }
 
 export type EventoRunner =
@@ -101,6 +106,7 @@ export function crearRunner(plan: PlanSesion, prepSec = 10, prepPrincipalSec = 1
     repeticiones: circ?.repeticiones ?? 12,
     workSec: plan.cfg.workSec,
     restSec: plan.cfg.restSec,
+    principalSec: 0,
   };
 }
 
@@ -221,6 +227,11 @@ export function reducirRunner(s: RunnerState, ev: EventoRunner): PasoRunnerResul
     }
     case "TICK": {
       if (s.pausado) return { estado: s, efectos: [] };
+      // Reloj del bloque principal (trabajo y descansos, no la preparación).
+      const enPrincipal =
+        s.pasos[s.indice]?.bloque === "principal" &&
+        (s.fase === "trabajo" || s.fase === "descanso" || s.fase === "descanso-vuelta");
+      if (enPrincipal) s = { ...s, principalSec: (s.principalSec ?? 0) + 1 };
       // Modo repeticiones: el ejercicio no se cierra por tiempo, sino cuando
       // el usuario pulsa "Hecho". El reloj sigue latiendo (para el total de
       // la sesión) pero no hace avanzar la fase.
