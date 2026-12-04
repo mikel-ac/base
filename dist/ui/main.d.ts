@@ -29,7 +29,6 @@ export interface Nav {
     aConfigurador(): void;
     aHistorial(): void;
     aPlanes(): void;
-    aProgreso(): void;
     aAjustes(): void;
     aGestor(): void;
     /** Diseñador de entrenamientos a medida. Sin plan = nuevo; con plan = editar. */

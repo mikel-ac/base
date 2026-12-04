@@ -242,6 +242,7 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
           vueltas: d.series,
           descansoVueltaSec: h.descansoSerieSec,
           enfoqueId: d.enfoqueId,
+          evitarIds: (app.stores.inicio.obtener().ultimaSesion?.ejercicios ?? []).map((x) => x.id),
         },
         { modo: d.modo, repeticiones: d.repeticiones },
         Math.random

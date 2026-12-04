@@ -116,3 +116,49 @@ export function tieneVideo(e) {
     }
     return p;
 }
+/** URL del vídeo de la web (media/… o la fijada en el Gestor), o null. */
+const cacheUrl = new Map();
+export function urlVideoWeb(e) {
+    const clave = `${e.id}|${e.urlMedia ?? ""}`;
+    let p = cacheUrl.get(clave);
+    if (!p) {
+        p = resolverMedia(e, sondaFetch).then((r) => r.tipo === "clip" && /\.(mp4|webm|m4v|mov)(\?|$)/i.test(r.src) ? r.src : null);
+        cacheUrl.set(clave, p);
+    }
+    return p;
+}
+/**
+ * Descarga en segundo plano los vídeos de una sesión (uno detrás de otro),
+ * para que al entrenar arranquen al instante. El service worker los guarda
+ * en el móvil: la siguiente vez ya no se descargan. Si el móvil está en
+ * modo de ahorro de datos, no se hace.
+ */
+let precargando = false;
+export async function precargarVideos(ejercicios) {
+    const conn = navigator.connection;
+    if (conn?.saveData || precargando)
+        return;
+    precargando = true;
+    try {
+        const vistos = new Set();
+        for (const e of ejercicios) {
+            const url = await urlVideoWeb(e);
+            if (!url || vistos.has(url))
+                continue;
+            vistos.add(url);
+            const absoluta = new URL(url, location.href);
+            if (absoluta.origin !== location.origin)
+                continue; // solo los de la propia web
+            try {
+                const c = await caches.open("base-media");
+                if (await c.match(absoluta.href))
+                    continue; // ya guardado
+                await fetch(absoluta.href); // el service worker lo guarda al pasar
+            }
+            catch { /* sin red o sin caché: no pasa nada */ }
+        }
+    }
+    finally {
+        precargando = false;
+    }
+}

@@ -91,8 +91,12 @@ export function generarCircuito(catalogo, cfg, rng) {
             porGrupo.set(g, []);
         porGrupo.get(g).push(e);
     }
-    for (const [g, lista] of porGrupo)
-        porGrupo.set(g, barajar(lista, rng));
+    const evitar = new Set(cfg.evitarIds ?? []);
+    for (const [g, lista] of porGrupo) {
+        const barajada = barajar(lista, rng);
+        // Primero los que no hiciste la última vez; los repetidos, al final.
+        porGrupo.set(g, [...barajada.filter((e) => !evitar.has(e.id)), ...barajada.filter((e) => evitar.has(e.id))]);
+    }
     // Reparto por turnos entre grupos: así la vuelta queda equilibrada en vez
     // de llenarse de core solo porque el catálogo tiene más ejercicios de core.
     const grupos = [...porGrupo.keys()];

@@ -112,12 +112,15 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
       <div class="sync-estado ${claseEstado}">${esc(estadoTxt + cuando)}
         <button class="link" data-accion="sync-ahora" style="margin-left:auto;padding:0 4px">Sincronizar</button>
       </div>
+      <details class="tecnico">
+      <summary class="hint">Detalles técnicos</summary>
       <div class="uid-fila">
         <span class="hint" style="margin:0">UID</span>
         <code class="uid">${esc(uidCorto)}</code>
         <button class="link" data-accion="copiar-uid" style="margin-left:auto;padding:0 4px">Copiar</button>
       </div>
-      <p class="hint">El UID es lo que pega en las reglas de Firestore para poder editar el catálogo común.</p>
+      <p class="hint">El UID solo hace falta para administrar el catálogo común.</p>
+      </details>
       <button class="btn wide" data-accion="logout" style="color:var(--danger-ink);border-color:var(--danger-soft);margin-top:6px">Cerrar sesión</button>`;
   }
 
@@ -189,13 +192,6 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
 
       ${htmlHabitual(habitualDe(u))}
 
-      <details class="cuenta-plegable">
-        <summary>
-          <span>Cuenta y sincronización</span>
-          <span class="estado-mini" id="cuenta-mini">${miniEstadoCuenta()}</span>
-        </summary>
-        <div id="bloque-cuenta-inner">${htmlBloqueCuenta()}</div>
-      </details>
 
       <div>
         <p class="lbl">Molestias permanentes</p>
@@ -209,10 +205,18 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         <p class="hint">"Sistema" sigue el modo claro/oscuro de tu dispositivo automáticamente.</p>
       </div>
 
+      <details class="cuenta-plegable">
+        <summary>
+          <span>Cuenta y sincronización</span>
+          <span class="estado-mini" id="cuenta-mini">${miniEstadoCuenta()}</span>
+        </summary>
+        <div id="bloque-cuenta-inner">${htmlBloqueCuenta()}</div>
+      </details>
+
       <div>
-        <p class="lbl">Ejercicios</p>
+        <p class="lbl">Ejercicios y herramientas</p>
         <button class="btn wide" data-accion="gestor">Gestor de ejercicios</button>
-        <p class="hint">Editar ejercicios: notas, explicación, zona de trabajo y parejas.</p>
+        <p class="hint">Vídeos que faltan, ocultar ejercicios, editar o crear nuevos.</p>
         <button class="btn wide" data-accion="asignar-musculos" style="margin-top:10px">Asignar músculos automáticamente</button>
         <p class="hint">Rellena los músculos de los ejercicios que no los tengan, deduciéndolos del nombre. No toca los que ya estén asignados.</p>
         <button class="btn wide" data-accion="colores-goma" style="margin-top:10px">Colores de goma</button>

@@ -11,8 +11,10 @@
      Además se pide revalidando (cache: "no-cache"), saltándose los 10 min de
      caché del navegador que pone GitHub Pages.
    - Vídeos e imágenes de ./media/: caché PERSISTENTE (MEDIA_CACHE), primero
-     la copia guardada. No cambian con el código y pesan mucho. */
-const APP_CACHE = "base-v45";
+     la copia guardada. No cambian con el código y pesan mucho. La lista
+     previa los descarga enteros en segundo plano; luego el <video> pide
+     trozos (Range) y se le sirven desde la copia guardada. */
+const APP_CACHE = "base-v46";
 const MEDIA_CACHE = "base-media";
 const CORE = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
@@ -48,11 +50,21 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Peticiones parciales (Range) de <video>: directas a la red. La Cache API
-  // no admite respuestas 206 y contestarlas desde caché rompe el seek.
-  if (req.headers.has("range")) return;
-
   const esMedia = url.pathname.includes("/media/");
+
+  // Peticiones parciales (Range) de <video>. Si el vídeo ya está guardado
+  // entero en el móvil, se contesta desde ahí recortando el trozo pedido
+  // (respuesta 206); si no, va a la red tal cual.
+  if (req.headers.has("range")) {
+    if (!esMedia) return;
+    e.respondWith(
+      caches.open(MEDIA_CACHE)
+        .then((c) => c.match(url.href))
+        .then((hit) => (hit ? trozo(hit, req.headers.get("range")) : fetch(req)))
+        .catch(() => fetch(req))
+    );
+    return;
+  }
 
   if (esMedia) {
     // Medios: primero la copia guardada; si no está, red y se guarda.
@@ -86,3 +98,26 @@ self.addEventListener("fetch", (e) => {
       )
   );
 });
+
+/** Respuesta 206 con el trozo pedido de un vídeo guardado entero. */
+async function trozo(completa, rango) {
+  const blob = await completa.blob();
+  const m = /bytes=(\d*)-(\d*)/.exec(rango || "");
+  const total = blob.size;
+  let ini = m && m[1] ? parseInt(m[1], 10) : 0;
+  let fin = m && m[2] ? parseInt(m[2], 10) : total - 1;
+  if (m && !m[1] && m[2]) { ini = Math.max(0, total - parseInt(m[2], 10)); fin = total - 1; }
+  fin = Math.min(fin, total - 1);
+  if (ini > fin || ini >= total) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+  }
+  return new Response(blob.slice(ini, fin + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": completa.headers.get("Content-Type") || "video/mp4",
+      "Content-Range": `bytes ${ini}-${fin}/${total}`,
+      "Content-Length": String(fin - ini + 1),
+      "Accept-Ranges": "bytes",
+    },
+  });
+}

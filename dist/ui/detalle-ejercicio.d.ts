@@ -15,3 +15,5 @@ import { type SondaMedia } from "../domain/usecases/resolver-media.js";
 export declare const sondaFetch: SondaMedia;
 export declare function mostrarDetalleEjercicio(asignado: EjercicioAsignado, alCerrar?: () => void): void;
 export declare function tieneVideo(e: Ejercicio): Promise<boolean>;
+export declare function urlVideoWeb(e: Ejercicio): Promise<string | null>;
+export declare function precargarVideos(ejercicios: Ejercicio[]): Promise<void>;

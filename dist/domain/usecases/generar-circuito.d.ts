@@ -38,6 +38,12 @@ export interface ConfigCircuito extends ConfigSesion {
     musculosObjetivo?: Musculo[];
     /** Id del enfoque de día; si no, cuerpo entero. */
     enfoqueId?: string;
+    /**
+     * Ejercicios a dejar para el final de la cola (p. ej. los de tu última
+     * sesión): solo salen si no hay otros de su grupo. Da variedad de un día a
+     * otro sin quitar nada.
+     */
+    evitarIds?: string[];
 }
 /** Cuántos ejercicios caben en una vuelta según su duración. */
 export declare function ejerciciosPorVuelta(minutos: number, workSec: number, restSec: number): number;

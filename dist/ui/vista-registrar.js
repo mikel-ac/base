@@ -31,7 +31,7 @@ export function montarRegistrar(ctx, nav, plan) {
     function pintar() {
         raiz.innerHTML = `
       <h1 class="scr-title">¿Qué tal la sesión?</h1>
-      <p class="hint" style="margin:0;">${plan.cfg.durMin} min de entrenamiento · ${plan.principal.length} ejercicios</p>
+      <p class="hint" style="margin:0;">${plan.cfg.durMin} min de entrenamiento · ${plan.principal.length} ${plan.principal.length === 1 ? "ejercicio" : "ejercicios"}</p>
 
       <div>
         <p class="lbl">Cómo la has sentido</p>

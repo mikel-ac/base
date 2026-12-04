@@ -15,7 +15,7 @@ import { aviso, esc, protegerDeArrastre } from "./comunes.js";
 import { confirmar, pedirTexto } from "./dialogo.js";
 import { planAFijo } from "../domain/usecases/expandir-entrenamiento.js";
 import type { EntrenamientoFijo } from "../domain/entities/entrenamiento-fijo.js";
-import { mostrarDetalleEjercicio, tieneVideo } from "./detalle-ejercicio.js";
+import { mostrarDetalleEjercicio, tieneVideo, precargarVideos } from "./detalle-ejercicio.js";
 import { abrirSelectorEjercicio } from "./selector-ejercicio.js";
 
 /**
@@ -306,4 +306,6 @@ export function mostrarDetallePlan(
 
   render();
   document.body.appendChild(velo);
+  // Mientras revisas la lista, se van bajando los vídeos de la sesión.
+  window.setTimeout(() => void precargarVideos([...plan.calentamiento, ...plan.principal].map((a) => a.ejercicio)), 800);
 }

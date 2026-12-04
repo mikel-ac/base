@@ -77,9 +77,28 @@ export function montarHistorial(ctx, nav) {
                 </section>`;
             })
                 .join("");
+        // Resumen: esta semana (de lunes a hoy) y este mes.
+        const ahora = new Date();
+        const lunes = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - ((ahora.getDay() + 6) % 7));
+        const claveLunes = claveDia(lunes.getTime());
+        const claveMes = claveDia(new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime());
+        const sumar = (desde) => {
+            const dias = estado.dias.filter((d) => d.clave >= desde);
+            return { n: dias.reduce((k, d) => k + d.sesiones.length, 0), min: dias.reduce((k, d) => k + d.minutosTotales, 0) };
+        };
+        const sem = sumar(claveLunes);
+        const mes = sumar(claveMes);
+        const ses = (n) => `${n} ${n === 1 ? "sesión" : "sesiones"}`;
+        const resumen = totalSesiones > 0
+            ? `<div class="hist-resumen">
+           <div><span class="k">Esta semana</span><span class="v">${ses(sem.n)} · ${sem.min} min</span></div>
+           <div><span class="k">Este mes</span><span class="v">${ses(mes.n)} · ${mes.min} min</span></div>
+           <div><span class="k">En total</span><span class="v">${ses(totalSesiones)}</span></div>
+         </div>`
+            : "";
         raiz.innerHTML = `
       <h1 class="scr-title">Historial</h1>
-      ${totalSesiones > 0 ? `<p class="lbl" style="margin:0;">${totalSesiones} ${totalSesiones === 1 ? "sesión registrada" : "sesiones registradas"}</p>` : ""}
+      ${resumen}
       ${cuerpo}
       ${htmlNav("historial")}
     `;

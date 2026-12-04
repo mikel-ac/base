@@ -53,6 +53,12 @@ export interface ConfigCircuito extends ConfigSesion {
   musculosObjetivo?: Musculo[];
   /** Id del enfoque de día; si no, cuerpo entero. */
   enfoqueId?: string;
+  /**
+   * Ejercicios a dejar para el final de la cola (p. ej. los de tu última
+   * sesión): solo salen si no hay otros de su grupo. Da variedad de un día a
+   * otro sin quitar nada.
+   */
+  evitarIds?: string[];
 }
 
 /** ¿A qué grupo grande pertenece un ejercicio? Sirve para alternar. */
@@ -145,7 +151,12 @@ export function generarCircuito(
     if (!porGrupo.has(g)) porGrupo.set(g, []);
     porGrupo.get(g)!.push(e);
   }
-  for (const [g, lista] of porGrupo) porGrupo.set(g, barajar(lista, rng));
+  const evitar = new Set(cfg.evitarIds ?? []);
+  for (const [g, lista] of porGrupo) {
+    const barajada = barajar(lista, rng);
+    // Primero los que no hiciste la última vez; los repetidos, al final.
+    porGrupo.set(g, [...barajada.filter((e) => !evitar.has(e.id)), ...barajada.filter((e) => evitar.has(e.id))]);
+  }
 
   // Reparto por turnos entre grupos: así la vuelta queda equilibrada en vez
   // de llenarse de core solo porque el catálogo tiene más ejercicios de core.

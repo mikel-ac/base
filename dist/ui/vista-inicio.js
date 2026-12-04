@@ -184,6 +184,7 @@ export function montarInicio(ctx, nav) {
             vueltas: d.series,
             descansoVueltaSec: h.descansoSerieSec,
             enfoqueId: d.enfoqueId,
+            evitarIds: (app.stores.inicio.obtener().ultimaSesion?.ejercicios ?? []).map((x) => x.id),
         }, { modo: d.modo, repeticiones: d.repeticiones }, Math.random);
     }
     async function guardarMaterial(u, material) {

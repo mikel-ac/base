@@ -28,9 +28,6 @@ export function manejarNav(boton, navegacion, activa) {
         case "ajustes":
             navegacion.aAjustes();
             break;
-        case "progreso":
-            navegacion.aProgreso();
-            break;
     }
     return true;
 }

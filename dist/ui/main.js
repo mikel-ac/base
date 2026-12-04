@@ -7,7 +7,6 @@ import { montarHistorial } from "./vista-historial.js";
 import { montarInicio } from "./vista-inicio.js";
 import { montarPlanes } from "./vista-planes.js";
 import { montarAjustes } from "./vista-ajustes.js";
-import { montarProgreso } from "./vista-progreso.js";
 import { montarRegistrar } from "./vista-registrar.js";
 import { montarSesion } from "./vista-sesion.js";
 import { montarGestor } from "./vista-gestor.js";
@@ -44,7 +43,6 @@ async function arrancar() {
             aConfigurador: () => cambiar(() => montarConfigurador(ctx, nav)),
             aHistorial: () => cambiar(() => montarHistorial(ctx, nav)),
             aPlanes: () => cambiar(() => montarPlanes(ctx, nav)),
-            aProgreso: () => cambiar(() => montarProgreso(ctx, nav)),
             aAjustes: () => cambiar(() => montarAjustes(ctx, nav)),
             aGestor: () => cambiar(() => montarGestor(ctx, nav)),
             aDisenador: (plan) => cambiar(() => montarDisenador(ctx, nav, plan)),

@@ -6,7 +6,7 @@ import type { Nav } from "./main.js";
  * Sin indicadores deslizantes: nada se superpone a nada (decisión de diseño).
  */
 
-export type Pestana = "inicio" | "historial" | "planes" | "ajustes" | "progreso";
+export type Pestana = "inicio" | "historial" | "planes" | "ajustes";
 
 const PESTANAS: { clave: Pestana; texto: string; icono: string }[] = [
   { clave: "inicio", texto: "Inicio", icono: "▲" },
@@ -32,7 +32,6 @@ export function manejarNav(boton: HTMLElement, navegacion: Nav, activa: Pestana)
     case "historial": navegacion.aHistorial(); break;
     case "planes": navegacion.aPlanes(); break;
     case "ajustes": navegacion.aAjustes(); break;
-    case "progreso": navegacion.aProgreso(); break;
   }
   return true;
 }
