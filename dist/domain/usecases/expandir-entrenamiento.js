@@ -1,5 +1,6 @@
 import { fallo, ok } from "../../core/resultado.js";
 import { varianteParaNivel } from "./filtros.js";
+import { uuid } from "../../core/util.js";
 function expandirBloque(lineas, porId, nivel, bajoImpacto, omitidos) {
     const salida = [];
     for (const linea of lineas) {
@@ -50,4 +51,29 @@ export function expandirEntrenamiento(fijo, catalogo, nivel, bajoImpacto) {
         restSec: fijo.restSec,
     };
     return ok({ plan: { calentamiento, principal, cfg, circuito: fijo.circuito }, omitidos });
+}
+/**
+ * Lo contrario de expandir: convierte una sesión ya generada (y retocada en
+ * la lista previa) en un entrenamiento guardable. Los ejercicios por lados,
+ * que en la sesión van dos veces seguidas, se guardan como UNA línea (al
+ * usarlo se vuelven a desdoblar).
+ */
+export function planAFijo(plan) {
+    const lineas = (lista) => {
+        const salida = [];
+        for (let i = 0; i < lista.length; i++) {
+            const e = lista[i].ejercicio;
+            salida.push({ lineaId: uuid(), ejercicioId: e.id });
+            if (e.porLados && lista[i + 1]?.ejercicio.id === e.id)
+                i++; // salta el 2º lado
+        }
+        return salida;
+    };
+    return {
+        workSec: plan.cfg.workSec,
+        restSec: plan.cfg.restSec,
+        calentamiento: lineas(plan.calentamiento),
+        principal: lineas(plan.principal),
+        ...(plan.circuito ? { circuito: { ...plan.circuito } } : {}),
+    };
 }

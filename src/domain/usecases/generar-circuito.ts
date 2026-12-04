@@ -85,6 +85,7 @@ function alternarPorGrupo(elegidos: Ejercicio[]): Ejercicio[] {
         if (grupoDe(cand) === grupoDe(anterior)) pena += 2;
         const comparte = cand.musculos.some((m) => anterior!.musculos.includes(m));
         if (comparte) pena += 3;
+        if (cand.id === anterior.id) pena += 20; // nunca el mismo dos veces seguidas si se puede
       }
       if (pena < mejorPena) {
         mejorPena = pena;
@@ -132,10 +133,9 @@ export function generarCircuito(
     );
   }
 
-  const porVuelta = Math.min(
-    ejerciciosPorVuelta(cfg.minutosPorVuelta, cfg.workSec, cfg.restSec),
-    pool.length
-  );
+  // La serie SIEMPRE tiene los huecos que caben en sus minutos. Si la zona
+  // tiene menos ejercicios, más abajo se completan repitiendo alguno.
+  const porVuelta = ejerciciosPorVuelta(cfg.minutosPorVuelta, cfg.workSec, cfg.restSec);
 
   // Selección: recorremos los grupos grandes por turnos para que la vuelta
   // quede repartida, en vez de coger 6 de core porque hay más en el catálogo.
@@ -178,6 +178,26 @@ export function generarCircuito(
     // Grupo agotado: sale del reparto (sin avanzar turno, para no saltarse
     // al siguiente grupo al recolocarse los índices).
     if (lista.length === 0) grupos.splice(idx, 1);
+  }
+
+  // Completar repitiendo: si la zona no da para llenar la serie, se vuelve a
+  // recorrer el pool (barajado, alternando grupos) hasta llenar los huecos.
+  // El orden de abajo procura que dos iguales no queden seguidos.
+  if (huecos < porVuelta) {
+    const relleno = barajar(pool, rng);
+    let k = 0;
+    let vueltasSinMeter = 0;
+    while (huecos < porVuelta && vueltasSinMeter < 2) {
+      const cand = relleno[k % relleno.length]!;
+      const necesita = cand.porLados ? 2 : 1;
+      if (huecos + necesita <= porVuelta) {
+        elegidos.push(cand);
+        huecos += necesita;
+        vueltasSinMeter = 0;
+      }
+      k++;
+      if (k % relleno.length === 0) vueltasSinMeter++;
+    }
   }
 
   const ordenados = alternarPorGrupo(elegidos);

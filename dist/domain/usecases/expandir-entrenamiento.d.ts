@@ -26,3 +26,10 @@ export interface ExpansionEntrenamiento {
  * `nivel` y `bajoImpacto` vienen del perfil ACTUAL del usuario.
  */
 export declare function expandirEntrenamiento(fijo: EntrenamientoFijo, catalogo: Ejercicio[], nivel: number, bajoImpacto: boolean): Resultado<ExpansionEntrenamiento>;
+/**
+ * Lo contrario de expandir: convierte una sesión ya generada (y retocada en
+ * la lista previa) en un entrenamiento guardable. Los ejercicios por lados,
+ * que en la sesión van dos veces seguidas, se guardan como UNA línea (al
+ * usarlo se vuelven a desdoblar).
+ */
+export declare function planAFijo(plan: PlanSesion): EntrenamientoFijo;

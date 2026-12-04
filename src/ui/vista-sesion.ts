@@ -266,6 +266,21 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
 
   raiz.classList.add("sin-nav");
 
+  /**
+   * Contador de arriba, como se piensa al entrenar:
+   *   "Calentamiento · 2 de 5" / "Serie 2 de 3 · Ejercicio 4 de 10" /
+   *   en sesión corrida "Entrenamiento · 7 de 20".
+   */
+  function textoProgreso(s: RunnerState): string {
+    const paso = s.pasos[s.indice];
+    if (!paso) return "";
+    const delBloque = s.pasos.filter((p) => p.bloque === paso.bloque && p.vuelta === paso.vuelta);
+    const pos = s.pasos.slice(0, s.indice + 1).filter((p) => p.bloque === paso.bloque && p.vuelta === paso.vuelta).length;
+    if (paso.bloque === "calentamiento") return `Calentamiento · ${pos} de ${delBloque.length}`;
+    if (paso.vuelta) return `Serie ${paso.vuelta} de ${s.vueltas} · Ejercicio ${pos} de ${delBloque.length}`;
+    return `Entrenamiento · ${pos} de ${delBloque.length}`;
+  }
+
   /** Dentro de una racha de pasos iguales seguidos, ¿el paso i es el 1º de su pareja? */
   function esPrimeroDePar(i: number): boolean {
     const pasos = runner.obtener().pasos;
@@ -302,7 +317,6 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
     // anillo se muestran las repeticiones a hacer y avanzas tú.
     const esModoReps = s.modoRepeticiones && s.fase === "trabajo" && paso.bloque === "principal";
     const esDescansoOPrep = s.fase === "descanso" || s.fase === "prep" || s.fase === "prep-principal" || s.fase === "transicion-cal" || s.fase === "descanso-vuelta";
-    const bloqueTexto = paso.bloque === "calentamiento" ? "Calentamiento" : "Entrenamiento";
     // Ejercicios por lados: el mismo ejercicio dos pasos seguidos = lado 1 y lado 2.
     const ladoTexto = paso.asignado.ejercicio.porLados
       ? esPrimeroDePar(s.indice) ? " · Lado 1 de 2" : " · Lado 2 de 2"
@@ -311,9 +325,7 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
     raiz.innerHTML = `
       <div class="runner">
         <div class="rhd">
-          <span class="prog">${bloqueTexto} · ${s.indice + 1} / ${s.pasos.length}${
-            paso.vuelta ? ` · Serie ${paso.vuelta}/${s.vueltas}` : ""
-          }</span>
+          <span class="prog">${textoProgreso(s)}</span>
           <button class="link" data-accion="terminar">Salir</button>
         </div>
 

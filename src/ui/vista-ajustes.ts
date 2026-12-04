@@ -253,7 +253,8 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         ${fila("minutosPorSerie", "Minutos por serie", "", `${h.minutosPorSerie} min`)}
         ${fila("calentamientoMin", "Calentamiento", "", `${h.calentamientoMin} min`)}
         ${fila("descansoSerieSec", "Descanso entre series", "", `${h.descansoSerieSec} s`)}
-        <div class="seg" style="margin-top:12px">
+        <p class="lbl" style="margin-top:14px">Dentro de la serie</p>
+        <div class="seg">
           <button data-hab-modo="tiempo" class="${h.modo === "tiempo" ? "on" : ""}">Por tiempo</button>
           <button data-hab-modo="repeticiones" class="${h.modo === "repeticiones" ? "on" : ""}">Por repeticiones</button>
         </div>

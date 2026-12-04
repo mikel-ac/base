@@ -261,4 +261,17 @@ if (planPrueba.ok) {
         });
     }
 }
+// ---- Series: siempre completas, aunque la zona tenga pocos ejercicios ----
+for (const enfoqueId of ["cuerpo_entero", "pierna_gluteo", "tren_superior", "tiron_core", "empuje_pierna"]) {
+    for (const [minutos, w, r, esperado] of [[10, 40, 20, 10], [12, 40, 20, 12], [14, 45, 15, 14], [10, 50, 25, 8]]) {
+        for (let semilla = 1; semilla <= 15; semilla++) {
+            const res = generarPlanSeries(catalogo, { ...cfgBase, focus: ["fuerza", "cardio", "movilidad"], material: ["esterilla", "banda", "goma_mangos", "tabla"], molestias: [], bajoImpacto: false, minutosPorVuelta: minutos, vueltas: 2, descansoVueltaSec: 60, enfoqueId, workSec: w, restSec: r }, { modo: "tiempo" }, crearRngConSemilla(semilla));
+            comprobar(res.ok, `series completas ${enfoqueId} ${minutos}min: se generan`);
+            if (!res.ok)
+                continue;
+            const p = res.valor.principal;
+            comprobar(p.length === esperado, `series completas ${enfoqueId} ${minutos}min ${w}/${r}: ${esperado} huecos (hay ${p.length})`);
+        }
+    }
+}
 console.log(`OK · ${pruebas} comprobaciones pasadas.`);

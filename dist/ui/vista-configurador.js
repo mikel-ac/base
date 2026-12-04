@@ -349,12 +349,12 @@ export function montarConfigurador(ctx, nav) {
                             return;
                         }
                         const enf = ENFOQUES_DIA.find((e) => e.id === s.enfoqueId)?.nombre ?? "Series";
-                        mostrarDetallePlan(catalogo, res.valor, `${enf} · ${s.vueltas} series`, (p) => nav.aSesion(p), crear);
+                        mostrarDetallePlan(catalogo, res.valor, `${enf} · ${s.vueltas} series`, (p) => nav.aSesion(p), crear, (nombre, fijo) => app.stores.planes.guardarFijo(u.id, nombre, fijo));
                         return;
                     }
                     const res = configurador.generar(catalogo, u);
                     if (res.ok)
-                        mostrarDetallePlan(catalogo, res.valor, "Tu sesión a medida", (p) => nav.aSesion(p));
+                        mostrarDetallePlan(catalogo, res.valor, "Tu sesión a medida", (p) => nav.aSesion(p), undefined, (nombre, fijo) => app.stores.planes.guardarFijo(u.id, nombre, fijo));
                     else
                         aviso(res.error);
                 });

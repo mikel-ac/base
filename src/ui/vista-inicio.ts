@@ -133,11 +133,16 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
       </div>`;
 
     const porSerie = Math.max(1, Math.round((d.minutosPorSerie * 60) / (d.workSec + d.restSec)));
-    const bloqueTiempos = tiemposAbierto
-      ? `${filaStepper("trabajo", "Trabajo", "cada ejercicio", `${d.workSec} s`)}
-         ${filaStepper("descanso", "Descanso", "entre ejercicios", `${d.restSec} s`)}
-         <p class="hint">Así caben unos ${porSerie} ejercicios en cada serie de ${d.minutosPorSerie} min.</p>`
-      : `<button class="link tiempos-linea" data-accion="tiempos" style="padding-left:0">${d.workSec} s de trabajo · ${d.restSec} s de descanso <span aria-hidden="true">✎</span></button>`;
+    const bloqueTiempos = `
+      <div class="tiempos-fila">
+        <span class="tiempos-txt">${d.workSec} s trabajo · ${d.restSec} s descanso</span>
+        <button class="tiempos-btn" data-accion="tiempos" aria-expanded="${tiemposAbierto}">${tiemposAbierto ? "Ocultar ▴" : "Cambiar ▾"}</button>
+      </div>
+      ${tiemposAbierto
+        ? `${filaStepper("trabajo", "Trabajo", "cada ejercicio", `${d.workSec} s`)}
+           ${filaStepper("descanso", "Descanso", "entre ejercicios", `${d.restSec} s`)}
+           <p class="hint">Así caben ${porSerie} ejercicios en cada serie de ${d.minutosPorSerie} min.</p>`
+        : ""}`;
 
     const bloqueHoy = hoyAbierto
       ? `
@@ -304,7 +309,11 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
         const crear = crearPlan(u);
         const res = crear();
         if (!res.ok) { aviso(res.error); return; }
-        mostrarDetallePlan(ctx.catalogo, res.valor, `${nombreEnfoque(d.enfoqueId)} · ${d.series} × ${d.minutosPorSerie} min`, (p) => nav.aSesion(p), crear);
+        mostrarDetallePlan(
+          ctx.catalogo, res.valor, `${nombreEnfoque(d.enfoqueId)} · ${d.series} × ${d.minutosPorSerie} min`,
+          (p) => nav.aSesion(p), crear,
+          (nombre, fijo) => app.stores.planes.guardarFijo(u.id, nombre, fijo)
+        );
         return;
       }
       case "toggle-hoy": hoyAbierto = !hoyAbierto; return repintar();
@@ -314,7 +323,7 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
       case "reps-menos": d.repeticiones = Math.max(2, d.repeticiones - 1); return repintar();
       case "reps-mas": d.repeticiones = Math.min(50, d.repeticiones + 1); return repintar();
       case "volver-habitual": hoy = hoyDesde(h); tiemposAbierto = false; return repintar();
-      case "tiempos": tiemposAbierto = true; return repintar();
+      case "tiempos": tiemposAbierto = !tiemposAbierto; return repintar();
       case "trabajo-menos": d.workSec = Math.max(15, d.workSec - 5); return repintar();
       case "trabajo-mas": d.workSec = Math.min(120, d.workSec + 5); return repintar();
       case "descanso-menos": d.restSec = Math.max(0, d.restSec - 5); return repintar();

@@ -12,7 +12,9 @@ import {
 import { ZONA_TRABAJO_ETIQUETA } from "../domain/entities/tipos.js";
 import { zonaTrabajoDe } from "../data/overrides.js";
 import { aviso, esc, protegerDeArrastre } from "./comunes.js";
-import { confirmar } from "./dialogo.js";
+import { confirmar, pedirTexto } from "./dialogo.js";
+import { planAFijo } from "../domain/usecases/expandir-entrenamiento.js";
+import type { EntrenamientoFijo } from "../domain/entities/entrenamiento-fijo.js";
 import { mostrarDetalleEjercicio, tieneVideo } from "./detalle-ejercicio.js";
 import { abrirSelectorEjercicio } from "./selector-ejercicio.js";
 
@@ -38,7 +40,9 @@ export function mostrarDetallePlan(
    * ejercicios los eligió el usuario). Las series pasan su propio generador
    * para que la lista nueva siga siendo de series.
    */
-  regenerar?: (() => Resultado<PlanSesion>) | null
+  regenerar?: (() => Resultado<PlanSesion>) | null,
+  /** Si se da, aparece "Guardar como plan" (la lista tal cual, con tus cambios). */
+  guardarComoPlan?: (nombre: string, fijo: EntrenamientoFijo) => Promise<void>
 ): void {
   let plan: PlanSesion = {
     ...planInicial,
@@ -126,6 +130,7 @@ export function mostrarDetallePlan(
         <ol class="lista-ej">${filas("principal")}</ol>
         <button class="btn wide anadir-ej" data-accion="anadir">+ Añadir un ejercicio</button>
         ${pistaDuracion()}
+        ${guardarComoPlan ? `<button class="link guardar-plan" data-accion="guardar-plan">Guardar esta lista como plan</button>` : ""}
         <div class="row">
           ${regenerar === null ? "" : `<button class="btn" data-accion="regenerar">Otra lista</button>`}
           <button class="btn primary" data-accion="empezar">Empezar</button>
@@ -260,6 +265,21 @@ export function mostrarDetallePlan(
     const accion = objetivo.closest<HTMLElement>("[data-accion]")?.dataset["accion"];
     if (accion === "cerrar-panel") return pedirCierre();
     if (accion === "anadir") return anadir();
+    if (accion === "guardar-plan" && guardarComoPlan) {
+      void pedirTexto({
+        titulo: "Guardar como plan",
+        texto: "Se guarda esta lista tal cual, con tus cambios. La tendrás en Planes para repetirla o enviarla.",
+        placeholder: "Por ejemplo: Pierna del martes",
+        aceptar: "Guardar",
+      }).then((nombre) => {
+        if (nombre === null) return;
+        if (nombre.trim() === "") { aviso("Ponle un nombre al plan."); return; }
+        guardarComoPlan(nombre.trim(), planAFijo(plan))
+          .then(() => aviso("Guardado en Planes."))
+          .catch(() => aviso("No se pudo guardar el plan."));
+      });
+      return;
+    }
     if (accion === "regenerar") {
       void confirmar({
         titulo: "¿Generar otra lista?",
