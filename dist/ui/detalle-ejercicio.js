@@ -90,3 +90,29 @@ export function mostrarDetalleEjercicio(asignado, alCerrar) {
     document.body.appendChild(velo);
     void cargarMedia(e, velo.querySelector(".zona-media"));
 }
+/**
+ * ¿Tiene vídeo este ejercicio? (URL fijada en el Gestor, vídeo subido en este
+ * dispositivo o archivo media/{id}.mp4|gif en la web). Se recuerda la
+ * respuesta mientras la app está abierta para no preguntar dos veces.
+ */
+const cacheVideo = new Map();
+export function tieneVideo(e) {
+    const clave = `${e.id}|${e.urlMedia ?? ""}`;
+    let p = cacheVideo.get(clave);
+    if (!p) {
+        p = (async () => {
+            if (e.urlMedia?.trim())
+                return true;
+            try {
+                const propio = await urlMediaUsuario(e.id);
+                if (propio?.tipo === "video")
+                    return true;
+            }
+            catch { /* sin IndexedDB: seguimos */ }
+            const r = await resolverMedia(e, sondaFetch);
+            return r.tipo === "clip";
+        })();
+        cacheVideo.set(clave, p);
+    }
+    return p;
+}

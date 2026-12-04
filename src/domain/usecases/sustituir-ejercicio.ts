@@ -91,3 +91,93 @@ export function candidatosSustitucion(
     })
     .filter((x): x is Sustituto => x !== null);
 }
+
+/** Reparte una lista alternando patrones (empuje, pierna, core…), para que
+ *  las primeras opciones no sean todas de la misma zona. */
+function alternarPatrones(lista: Ejercicio[]): Ejercicio[] {
+  const grupos = new Map<string, Ejercicio[]>();
+  for (const e of lista) {
+    const g = grupos.get(e.patron) ?? [];
+    g.push(e);
+    grupos.set(e.patron, g);
+  }
+  const salida: Ejercicio[] = [];
+  let quedan = true;
+  while (quedan) {
+    quedan = false;
+    for (const g of grupos.values()) {
+      const e = g.shift();
+      if (e) { salida.push(e); quedan = true; }
+    }
+  }
+  return salida;
+}
+
+/**
+ * CANDIDATOS DE CUALQUIER ZONA: ejercicios de trabajo (no calentamiento ni
+ * movilidad) de OTRO patrón que el actual, viables con el material y las
+ * molestias, alternando zonas. Frescos primero.
+ */
+export function candidatosCualquierZona(actual: Ejercicio, ctx: ContextoSustitucion): Sustituto[] {
+  const usados = new Set(ctx.usados);
+  const base = ctx.catalogo.filter(
+    (e) =>
+      e.id !== actual.id &&
+      e.patron !== actual.patron &&
+      e.tipo !== "calentamiento" &&
+      e.tipo !== "movilidad" &&
+      materialOk(e, ctx.material) &&
+      sinMolestias(e, ctx.molestias) &&
+      varianteParaNivel(e, ctx.nivel, ctx.bajoImpacto) !== null
+  );
+  const orden = [
+    ...alternarPatrones(base.filter((e) => !usados.has(e.id))),
+    ...alternarPatrones(base.filter((e) => usados.has(e.id))),
+  ];
+  return orden.map((e) => ({ ejercicio: e, variante: varianteParaNivel(e, ctx.nivel, ctx.bajoImpacto)! }));
+}
+
+/** Quita tildes y pasa a minúsculas, para buscar sin preocuparse de acentos. */
+export function normalizarTexto(t: string): string {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/**
+ * BÚSQUEDA POR NOMBRE (para cambiar o añadir uno concreto). Al ser una
+ * elección explícita, NO filtra por material: si buscas "curl" sale aunque
+ * hoy no hayas marcado gomas (la interfaz avisa de que lo necesita). Sí
+ * respeta las molestias. `bloque` decide qué tipos se ofrecen.
+ */
+export function buscarEjercicios(
+  texto: string,
+  ctx: ContextoSustitucion,
+  bloque: "calentamiento" | "principal",
+  excluirId?: string
+): Sustituto[] {
+  const q = normalizarTexto(texto.trim());
+  const usados = new Set(ctx.usados);
+  const encaja = (e: Ejercicio) =>
+    bloque === "calentamiento" ? e.tipo === "calentamiento" || e.tipo === "movilidad" : e.tipo !== "calentamiento";
+  const lista = ctx.catalogo
+    .filter((e) => e.id !== excluirId && encaja(e) && sinMolestias(e, ctx.molestias))
+    .filter((e) => q === "" || normalizarTexto(e.nombre).includes(q))
+    .sort((a, b) => {
+      // Primero los que empiezan por lo buscado, luego los que hay material, luego no repetidos.
+      const pa = normalizarTexto(a.nombre).startsWith(q) ? 0 : 1;
+      const pb = normalizarTexto(b.nombre).startsWith(q) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const ma = materialOk(a, ctx.material) ? 0 : 1;
+      const mb = materialOk(b, ctx.material) ? 0 : 1;
+      if (ma !== mb) return ma - mb;
+      const ua = usados.has(a.id) ? 1 : 0;
+      const ub = usados.has(b.id) ? 1 : 0;
+      if (ua !== ub) return ua - ub;
+      return a.nombre.localeCompare(b.nombre, "es");
+    });
+  return lista
+    .map((e) => {
+      const v = varianteParaNivel(e, ctx.nivel, ctx.bajoImpacto) ?? e.variantes[0] ?? null;
+      return v ? { ejercicio: e, variante: v } : null;
+    })
+    .filter((x): x is Sustituto => x !== null);
+}

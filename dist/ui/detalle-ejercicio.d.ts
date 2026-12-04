@@ -1,4 +1,5 @@
 import type { EjercicioAsignado } from "../domain/entities/configuracion.js";
+import type { Ejercicio } from "../domain/entities/ejercicio.js";
 import { type SondaMedia } from "../domain/usecases/resolver-media.js";
 /**
  * DETALLE DE EJERCICIO (§4 del PRD): la variante que toca, la demostración
@@ -13,3 +14,4 @@ import { type SondaMedia } from "../domain/usecases/resolver-media.js";
  */
 export declare const sondaFetch: SondaMedia;
 export declare function mostrarDetalleEjercicio(asignado: EjercicioAsignado, alCerrar?: () => void): void;
+export declare function tieneVideo(e: Ejercicio): Promise<boolean>;

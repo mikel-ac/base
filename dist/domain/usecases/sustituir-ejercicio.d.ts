@@ -39,3 +39,18 @@ export interface Sustituto {
  * ofrece los "no muy lejanos". Quien llama enseña de 3 en 3 y pagina.
  */
 export declare function candidatosSustitucion(actual: Ejercicio, ctx: ContextoSustitucion): Sustituto[];
+/**
+ * CANDIDATOS DE CUALQUIER ZONA: ejercicios de trabajo (no calentamiento ni
+ * movilidad) de OTRO patrón que el actual, viables con el material y las
+ * molestias, alternando zonas. Frescos primero.
+ */
+export declare function candidatosCualquierZona(actual: Ejercicio, ctx: ContextoSustitucion): Sustituto[];
+/** Quita tildes y pasa a minúsculas, para buscar sin preocuparse de acentos. */
+export declare function normalizarTexto(t: string): string;
+/**
+ * BÚSQUEDA POR NOMBRE (para cambiar o añadir uno concreto). Al ser una
+ * elección explícita, NO filtra por material: si buscas "curl" sale aunque
+ * hoy no hayas marcado gomas (la interfaz avisa de que lo necesita). Sí
+ * respeta las molestias. `bloque` decide qué tipos se ofrecen.
+ */
+export declare function buscarEjercicios(texto: string, ctx: ContextoSustitucion, bloque: "calentamiento" | "principal", excluirId?: string): Sustituto[];

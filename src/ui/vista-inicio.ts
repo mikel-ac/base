@@ -33,11 +33,14 @@ interface Hoy {
   minutosPorSerie: number;
   modo: "tiempo" | "repeticiones";
   repeticiones: number;
+  workSec: number;
+  restSec: number;
 }
 
 let hoy: Hoy | null = null;
 let hoyAbierto = false;
 let otrosAbierto = false;
+let tiemposAbierto = false;
 
 const MINUTOS_SERIE = [8, 10, 12, 14, 15, 20];
 
@@ -50,7 +53,10 @@ function diaCorto(ts: number): string {
 }
 
 function hoyDesde(h: EntrenoHabitual): Hoy {
-  return { enfoqueId: h.enfoqueId, series: h.series, minutosPorSerie: h.minutosPorSerie, modo: h.modo, repeticiones: h.repeticiones };
+  return {
+    enfoqueId: h.enfoqueId, series: h.series, minutosPorSerie: h.minutosPorSerie,
+    modo: h.modo, repeticiones: h.repeticiones, workSec: h.workSec, restSec: h.restSec,
+  };
 }
 
 function nombreEnfoque(id: string): string {
@@ -64,7 +70,8 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
   function esDistintoDelHabitual(h: EntrenoHabitual, d: Hoy): boolean {
     return (
       h.enfoqueId !== d.enfoqueId || h.series !== d.series || h.minutosPorSerie !== d.minutosPorSerie ||
-      h.modo !== d.modo || (d.modo === "repeticiones" && h.repeticiones !== d.repeticiones)
+      h.modo !== d.modo || (d.modo === "repeticiones" && h.repeticiones !== d.repeticiones) ||
+      (d.modo === "tiempo" && (h.workSec !== d.workSec || h.restSec !== d.restSec))
     );
   }
 
@@ -87,7 +94,7 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
     const cambiado = esDistintoDelHabitual(h, d);
 
     const totalMin = h.calentamientoMin + d.series * d.minutosPorSerie + Math.round(((d.series - 1) * h.descansoSerieSec) / 60);
-    const dentro = d.modo === "tiempo" ? `${h.workSec}/${h.restSec} s` : `${d.repeticiones} repeticiones`;
+    const dentro = d.modo === "tiempo" ? `${d.workSec}/${d.restSec} s` : `${d.repeticiones} repeticiones`;
 
     const puntos = Array.from({ length: m.objetivoSemanal }, (_, i) => `<i class="${i < m.sesionesEstaSemana ? "f" : ""}"></i>`).join("");
 
@@ -125,6 +132,13 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
         </div>
       </div>`;
 
+    const porSerie = Math.max(1, Math.round((d.minutosPorSerie * 60) / (d.workSec + d.restSec)));
+    const bloqueTiempos = tiemposAbierto
+      ? `${filaStepper("trabajo", "Trabajo", "cada ejercicio", `${d.workSec} s`)}
+         ${filaStepper("descanso", "Descanso", "entre ejercicios", `${d.restSec} s`)}
+         <p class="hint">Así caben unos ${porSerie} ejercicios en cada serie de ${d.minutosPorSerie} min.</p>`
+      : `<button class="link tiempos-linea" data-accion="tiempos" style="padding-left:0">${d.workSec} s de trabajo · ${d.restSec} s de descanso <span aria-hidden="true">✎</span></button>`;
+
     const bloqueHoy = hoyAbierto
       ? `
       <section class="card inicio-hoy">
@@ -141,7 +155,7 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
           </div>
           ${d.modo === "repeticiones"
             ? filaStepper("reps", "Repeticiones", 'avanzas tú con "Hecho"', String(d.repeticiones))
-            : `<p class="hint">${h.workSec} s de trabajo · ${h.restSec} s de descanso (se cambia en Ajustes)</p>`}
+            : bloqueTiempos}
         </div>
         ${cambiado ? `<button class="link" data-accion="volver-habitual" style="padding-left:0;margin-top:6px">Volver a mi entrenamiento habitual</button>` : ""}
         <p class="hint" style="margin-top:8px">Solo para hoy. Tu entrenamiento habitual se cambia en Ajustes.</p>
@@ -217,8 +231,8 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
           molestias: [...u.molestiasPermanentes],
           calentamientoMin: h.calentamientoMin,
           durMin: d.series * d.minutosPorSerie,
-          workSec: h.workSec,
-          restSec: h.restSec,
+          workSec: d.workSec,
+          restSec: d.restSec,
           minutosPorVuelta: d.minutosPorSerie,
           vueltas: d.series,
           descansoVueltaSec: h.descansoSerieSec,
@@ -299,7 +313,12 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
       case "series-mas": d.series = Math.min(8, d.series + 1); return repintar();
       case "reps-menos": d.repeticiones = Math.max(2, d.repeticiones - 1); return repintar();
       case "reps-mas": d.repeticiones = Math.min(50, d.repeticiones + 1); return repintar();
-      case "volver-habitual": hoy = hoyDesde(h); return repintar();
+      case "volver-habitual": hoy = hoyDesde(h); tiemposAbierto = false; return repintar();
+      case "tiempos": tiemposAbierto = true; return repintar();
+      case "trabajo-menos": d.workSec = Math.max(15, d.workSec - 5); return repintar();
+      case "trabajo-mas": d.workSec = Math.min(120, d.workSec + 5); return repintar();
+      case "descanso-menos": d.restSec = Math.max(0, d.restSec - 5); return repintar();
+      case "descanso-mas": d.restSec = Math.min(90, d.restSec + 5); return repintar();
       case "montar": nav.aConfigurador(); return;
     }
   }

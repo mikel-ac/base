@@ -878,3 +878,34 @@ textarea.field, select.field { width: 100%; font-family: var(--fb); font-size: 1
   font-size: 12px; font-weight: 700; color: var(--ink);
 }
 .disc.disc-grande .plus { color: var(--accent-ink); }
+
+/* ---------- Lista previa (dic 2026): cambiar, quitar, añadir ---------- */
+.panel ol.lista-ej { list-style: none; padding: 0; margin: 0 0 6px; border-top: 1px solid var(--line-soft, var(--line)); }
+.panel ol.lista-ej li.fila-ej {
+  display: flex; align-items: center; gap: 6px; padding: 0;
+  border-bottom: 1px solid var(--line-soft, var(--line)); min-height: 54px;
+}
+.fila-num { width: 22px; flex: none; color: var(--soft); font-size: 11px; }
+.fila-nombre {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; align-items: flex-start;
+  background: none; border: 0; padding: 8px 0; text-align: left; color: var(--ink);
+  font-family: var(--fb); cursor: pointer;
+}
+.fila-n { font-size: 13px; font-weight: 700; }
+.fila-s { font-size: 10px; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
+.fila-video { color: var(--danger); font-weight: 700; }
+.fila-btn {
+  width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 2px solid var(--line); color: var(--accent-ink);
+  font-size: 17px; cursor: pointer; font-family: var(--fb);
+}
+.fila-btn.quitar { color: var(--soft); font-size: 14px; }
+.fila-btn:disabled { opacity: .3; cursor: default; }
+.lista-ayuda { margin-top: 2px; }
+.anadir-ej { border-style: dashed; margin: 6px 0 4px; }
+.sel-panel .panel-hd { align-items: flex-start; }
+.sel-tabs { margin: 10px 0 12px; }
+.sel-tabs button { font-size: 11px; padding-left: 4px; padding-right: 4px; }
+.sel-buscar { width: 100%; margin-bottom: 10px; }
+.sel-aviso { color: var(--danger); }
+.sel-accion { color: var(--accent-ink); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
