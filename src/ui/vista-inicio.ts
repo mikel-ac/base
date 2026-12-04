@@ -1,7 +1,10 @@
 import type { PlanSesion } from "../domain/entities/configuracion.js";
-import type { Sugerencia } from "../domain/entities/sugerencia.js";
-import { generarSesion } from "../domain/usecases/generar-sesion.js";
-import { ConfiguradorStore } from "../state/configurador-store.js";
+import type { Usuario, EntrenoHabitual } from "../domain/entities/usuario.js";
+import { habitualDe } from "../domain/entities/usuario.js";
+import type { Material } from "../domain/entities/tipos.js";
+import { MATERIALES_UI, alternarMaterialUI, materialUIActivo } from "../domain/entities/tipos.js";
+import { ENFOQUES_DIA, generarPlanSeries } from "../domain/usecases/generar-circuito.js";
+import type { Resultado } from "../core/resultado.js";
 import type { InicioState } from "../state/inicio-store.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import type { Ctx, Nav } from "./main.js";
@@ -10,55 +13,87 @@ import { leerSesionActiva, borrarSesionActiva } from "./vista-sesion.js";
 import { mostrarDetallePlan } from "./panel-detalle.js";
 
 /**
- * PANTALLA DE INICIO, con la capa visual "Bloques":
- * marca + fecha + chip de nivel + Ajustes · objetivo semanal (puntitos que
- * se rellenan escalonados) · "Hoy te sugiero" (tarjeta de acento suave) ·
- * empezar rápido (segmentado 15/20/30 + Empezar) · montar a medida ·
- * última sesión · nav inferior con indicador deslizante.
+ * PANTALLA DE INICIO (dic 2026). Gira alrededor de TU ENTRENAMIENTO HABITUAL
+ * por series (p. ej. Cuerpo entero · 3 series × 10 min), con un toque:
+ *
+ *  - Tarjeta grande: el habitual, el material de hoy y Empezar (abre la
+ *    lista previa para ajustar ejercicios).
+ *  - "Cambiar para hoy": series, minutos por serie y tiempo/repeticiones,
+ *    solo para hoy. El habitual en sí se cambia en Ajustes.
+ *  - "Otros entrenamientos": otra zona para hoy (pierna y glúteo, tren
+ *    superior…) y, al final, la sesión corrida y el montaje completo.
+ *
+ * Lo elegido "para hoy" vive en memoria mientras la app está abierta: si
+ * vuelves de la lista previa, sigue como lo dejaste.
  */
+
+interface Hoy {
+  enfoqueId: string;
+  series: number;
+  minutosPorSerie: number;
+  modo: "tiempo" | "repeticiones";
+  repeticiones: number;
+}
+
+let hoy: Hoy | null = null;
+let hoyAbierto = false;
+let otrosAbierto = false;
+
+const MINUTOS_SERIE = [8, 10, 12, 14, 15, 20];
 
 function fechaDeHoy(): string {
   return new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short" }).replace(",", " ·");
 }
 
 function diaCorto(ts: number): string {
-  return new Date(ts).toLocaleDateString("es-ES", { weekday: "short" });
+  return new Date(ts).toLocaleDateString("es-ES", { weekday: "long" });
 }
 
-function textoObjetivo(hechas: number, objetivo: number): string {
-  if (hechas === 0) return "Cuando quieras. Mejor algo que nada.";
-  if (hechas < objetivo) return "Vas bien. Una más y semana cumplida.";
-  return "Semana cumplida. Lo que hagas de más, regalo.";
+function hoyDesde(h: EntrenoHabitual): Hoy {
+  return { enfoqueId: h.enfoqueId, series: h.series, minutosPorSerie: h.minutosPorSerie, modo: h.modo, repeticiones: h.repeticiones };
 }
 
-function tituloSugerencia(s: Sugerencia): string {
-  if (s.focus.length >= 3) return "Sesión equilibrada";
-  const texto = s.focus.join(" + ");
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+function nombreEnfoque(id: string): string {
+  return ENFOQUES_DIA.find((e) => e.id === id)?.nombre ?? "Cuerpo entero";
 }
 
 export function montarInicio(ctx: Ctx, nav: Nav): () => void {
-  const { raiz, app, catalogo } = ctx;
-  let minutosRapido = 20;
+  const { raiz, app } = ctx;
   let animado = false;
 
+  function esDistintoDelHabitual(h: EntrenoHabitual, d: Hoy): boolean {
+    return (
+      h.enfoqueId !== d.enfoqueId || h.series !== d.series || h.minutosPorSerie !== d.minutosPorSerie ||
+      h.modo !== d.modo || (d.modo === "repeticiones" && h.repeticiones !== d.repeticiones)
+    );
+  }
+
   function pintar(estado: InicioState): void {
+    // Mientras carga no se pinta con datos viejos (el habitual podría haber
+    // cambiado en Ajustes): se espera a los nuevos.
     if (estado.cargando) {
-      raiz.innerHTML = `<p class="cargando">Cargando…</p>`;
+      if (!raiz.querySelector(".habitual")) raiz.innerHTML = `<p class="cargando">Cargando…</p>`;
       return;
     }
     if (estado.error) {
       raiz.innerHTML = `<p class="cargando">${esc(estado.error)}</p>`;
       return;
     }
+    const u = estado.usuario!;
     const m = estado.metricas!;
-    const s = estado.sugerencia!;
+    const h = habitualDe(u);
+    hoy ??= hoyDesde(h);
+    const d = hoy;
+    const cambiado = esDistintoDelHabitual(h, d);
+
+    const totalMin = h.calentamientoMin + d.series * d.minutosPorSerie + Math.round(((d.series - 1) * h.descansoSerieSec) / 60);
+    const dentro = d.modo === "tiempo" ? `${h.workSec}/${h.restSec} s` : `${d.repeticiones} repeticiones`;
+
+    const puntos = Array.from({ length: m.objetivoSemanal }, (_, i) => `<i class="${i < m.sesionesEstaSemana ? "f" : ""}"></i>`).join("");
+
     const ultima = estado.ultimaSesion;
-
-    const puntos = Array.from({ length: m.objetivoSemanal }, () => `<i></i>`).join("");
-
     const lineaUltima = ultima
-      ? `Última · ${esc(diaCorto(ultima.ts))} · ${esc(ultima.focus.join(" + "))} · ${ultima.durMin} min`
+      ? `Última · ${esc(diaCorto(ultima.ts))} · ${ultima.durMin} min`
       : "Aún sin sesiones: la primera marca el comienzo.";
 
     const sesionGuardada = leerSesionActiva();
@@ -74,43 +109,88 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
       </section>`
       : "";
 
+    const chipsMaterial = MATERIALES_UI.filter(
+      (mat) => ["esterilla", "gomas", "tabla"].includes(mat.id) || materialUIActivo(mat, u.materialPorDefecto)
+    )
+      .map((mat) => `<button class="chip ${materialUIActivo(mat, u.materialPorDefecto) ? "on" : ""}" data-material="${mat.id}">${mat.nombre}</button>`)
+      .join("");
+
+    const filaStepper = (accion: string, etiqueta: string, pista: string, valor: string) => `
+      <div class="frow">
+        <div><div class="nm">${etiqueta}</div><div class="hint">${pista}</div></div>
+        <div class="stp">
+          <button data-accion="${accion}-menos" aria-label="Menos ${etiqueta.toLowerCase()}">−</button>
+          <span class="v">${valor}</span>
+          <button data-accion="${accion}-mas" aria-label="Más ${etiqueta.toLowerCase()}">+</button>
+        </div>
+      </div>`;
+
+    const bloqueHoy = hoyAbierto
+      ? `
+      <section class="card inicio-hoy">
+        ${filaStepper("series", "Series", "veces que repites la serie", String(d.series))}
+        <div>
+          <p class="lbl" style="margin-top:12px">Minutos por serie</p>
+          <div class="chips">${MINUTOS_SERIE.map((n) => `<button class="chip ${d.minutosPorSerie === n ? "on" : ""}" data-minserie="${n}">${n} min</button>`).join("")}</div>
+        </div>
+        <div>
+          <p class="lbl" style="margin-top:12px">Dentro de la serie</p>
+          <div class="seg">
+            <button data-modo="tiempo" class="${d.modo === "tiempo" ? "on" : ""}">Por tiempo</button>
+            <button data-modo="repeticiones" class="${d.modo === "repeticiones" ? "on" : ""}">Por repeticiones</button>
+          </div>
+          ${d.modo === "repeticiones"
+            ? filaStepper("reps", "Repeticiones", 'avanzas tú con "Hecho"', String(d.repeticiones))
+            : `<p class="hint">${h.workSec} s de trabajo · ${h.restSec} s de descanso (se cambia en Ajustes)</p>`}
+        </div>
+        ${cambiado ? `<button class="link" data-accion="volver-habitual" style="padding-left:0;margin-top:6px">Volver a mi entrenamiento habitual</button>` : ""}
+        <p class="hint" style="margin-top:8px">Solo para hoy. Tu entrenamiento habitual se cambia en Ajustes.</p>
+      </section>`
+      : "";
+
+    const bloqueOtros = otrosAbierto
+      ? `
+      <section class="inicio-otros">
+        ${ENFOQUES_DIA.filter((e) => e.id !== d.enfoqueId)
+          .map((e) => `<button class="otro-fila" data-enfoque="${e.id}"><span>${esc(e.nombre)}</span><span class="chev">›</span></button>`)
+          .join("")}
+        <button class="link" data-accion="montar" style="padding-left:0;margin-top:4px">Más opciones: sesión corrida, montar desde cero…</button>
+      </section>`
+      : "";
+
     raiz.innerHTML = `
       <header class="hd">
         <div>
           <div class="brand">Base</div>
           <p class="date">${esc(fechaDeHoy())}</p>
         </div>
+        <div class="semana-mini" aria-label="${m.sesionesEstaSemana} de ${m.objetivoSemanal} esta semana">
+          <div class="dots">${puntos}</div>
+          <p class="date">${m.sesionesEstaSemana} de ${m.objetivoSemanal} esta semana</p>
+        </div>
       </header>
 
       ${cardResume}
 
-      <section class="card" aria-label="Objetivo de la semana">
-        <p class="lbl">Objetivo de la semana</p>
-        <div class="dots">${puntos}</div>
-        <p class="goal-txt">${m.sesionesEstaSemana} de ${m.objetivoSemanal} esta semana · ${textoObjetivo(m.sesionesEstaSemana, m.objetivoSemanal)}</p>
+      <section class="card sug habitual" aria-label="Tu entrenamiento">
+        <p class="lbl">${cambiado ? "Para hoy" : "Tu entrenamiento"}</p>
+        <div class="hab-t">${esc(nombreEnfoque(d.enfoqueId))}</div>
+        <div class="hab-s">${d.series} ${d.series === 1 ? "serie" : "series"} × ${d.minutosPorSerie} min</div>
+        <p class="hint" style="margin:2px 0 12px">${h.calentamientoMin} min de calentamiento · ${dentro} · ${totalMin} min en total</p>
+        <p class="lbl" style="margin-bottom:8px">Material · toca para cambiar</p>
+        <div class="chips">${chipsMaterial}</div>
+        <button class="btn primary wide hab-go" data-accion="empezar">Empezar</button>
       </section>
 
-      <section class="card sug" aria-label="Hoy te sugiero">
-        <p class="lbl">Hoy te sugiero</p>
-        <div class="sug-t">${esc(tituloSugerencia(s))}</div>
-        <div class="sug-s">${esc(s.motivo)}</div>
-        <div class="row">
-          <button class="btn primary" data-accion="usar-sugerencia">Usar</button>
-          <button class="btn" data-accion="detalle-sugerencia">Ver detalle</button>
-        </div>
-      </section>
+      <button class="disc disc-grande" data-accion="toggle-hoy" aria-expanded="${hoyAbierto}">
+        Cambiar para hoy <span class="plus">${hoyAbierto ? "−" : "+"}</span>
+      </button>
+      ${bloqueHoy}
 
-      <section class="card" aria-label="Empezar rápido">
-        <p class="lbl">Empezar rápido</p>
-        <div class="seg" style="margin-bottom: 12px;">
-          ${[15, 20, 30]
-            .map((min) => `<button data-min="${min}" class="${min === minutosRapido ? "on" : ""}">${min} min</button>`)
-            .join("")}
-        </div>
-        <button class="btn primary wide" data-accion="empezar-rapido">Empezar</button>
-      </section>
-
-      <button class="btn wide" data-accion="montar">Montar a medida</button>
+      <button class="disc disc-grande" data-accion="toggle-otros" aria-expanded="${otrosAbierto}">
+        Otros entrenamientos <span class="plus">${otrosAbierto ? "−" : "+"}</span>
+      </button>
+      ${bloqueOtros}
 
       <p class="goal-txt" style="margin-top: auto;">${lineaUltima}</p>
 
@@ -121,22 +201,46 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
       animado = true;
       animarEntrada(raiz);
     }
-    // Puntitos del objetivo: se rellenan escalonados (guía §6).
-    const puntitos = raiz.querySelectorAll<HTMLElement>(".dots i");
-    puntitos.forEach((punto, i) => {
-      if (i < m.sesionesEstaSemana) window.setTimeout(() => punto.classList.add("f"), 350 + i * 140);
-    });
   }
 
-  function generarDesdeSugerencia(): PlanSesion | null {
-    const estado = app.stores.inicio.obtener();
-    app.stores.configurador.desdeSugerencia(estado.sugerencia!);
-    const res = app.stores.configurador.generar(catalogo, estado.usuario!);
-    if (!res.ok) {
-      aviso(res.error);
-      return null;
+  function crearPlan(u: Usuario): () => Resultado<PlanSesion> {
+    const h = habitualDe(u);
+    const d = hoy ?? hoyDesde(h);
+    return () =>
+      generarPlanSeries(
+        ctx.catalogo,
+        {
+          nivel: u.nivel,
+          focus: ["fuerza", "cardio", "movilidad"],
+          material: [...u.materialPorDefecto],
+          bajoImpacto: false,
+          molestias: [...u.molestiasPermanentes],
+          calentamientoMin: h.calentamientoMin,
+          durMin: d.series * d.minutosPorSerie,
+          workSec: h.workSec,
+          restSec: h.restSec,
+          minutosPorVuelta: d.minutosPorSerie,
+          vueltas: d.series,
+          descansoVueltaSec: h.descansoSerieSec,
+          enfoqueId: d.enfoqueId,
+        },
+        { modo: d.modo, repeticiones: d.repeticiones },
+        Math.random
+      );
+  }
+
+  async function guardarMaterial(u: Usuario, material: Material[]): Promise<void> {
+    try {
+      await app.repos.usuarios.guardar({ ...u, materialPorDefecto: material });
+      void app.sync.sincronizar();
+    } catch {
+      aviso("No se pudo guardar el material.");
     }
-    return res.valor;
+    await app.stores.inicio.cargar();
+  }
+
+  function repintar(): void {
+    pintar(app.stores.inicio.obtener());
   }
 
   function alPulsar(ev: Event): void {
@@ -144,62 +248,77 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
     if (!boton) return;
     if (manejarNav(boton, nav, "inicio")) return;
 
-    // Segmentado de minutos: cambia la selección sin repintar la pantalla.
-    if (boton.dataset["min"]) {
-      minutosRapido = Number(boton.dataset["min"]);
-      raiz.querySelectorAll(".seg [data-min]").forEach((b) => b.classList.toggle("on", b === boton));
-      return;
-    }
-
-    if (boton.dataset["accion"] === "continuar-sesion") {
+    const accion = boton.dataset["accion"];
+    if (accion === "continuar-sesion") {
       const g = leerSesionActiva();
       if (g) nav.aSesion(g.plan, g.estado);
       return;
     }
-    if (boton.dataset["accion"] === "descartar-sesion") {
+    if (accion === "descartar-sesion") {
       borrarSesionActiva();
-      pintar(app.stores.inicio.obtener());
+      repintar();
       return;
     }
 
-    const estado = app.stores.inicio.obtener();
-    const usuario = estado.usuario;
-    if (!usuario) return;
+    const u = app.stores.inicio.obtener().usuario;
+    if (!u) return;
+    const h = habitualDe(u);
+    hoy ??= hoyDesde(h);
+    const d = hoy;
 
-    switch (boton.dataset["accion"]) {
-      case "usar-sugerencia": {
-        const plan = generarDesdeSugerencia();
-        if (plan) nav.aSesion(plan);
-        break;
+    const matId = boton.dataset["material"];
+    if (matId) {
+      const mat = MATERIALES_UI.find((x) => x.id === matId);
+      if (mat) {
+        boton.classList.toggle("on");
+        void guardarMaterial(u, alternarMaterialUI(mat, u.materialPorDefecto));
       }
-      case "detalle-sugerencia": {
-        const plan = generarDesdeSugerencia();
-        if (plan) mostrarDetallePlan(catalogo, plan, "Sugerencia de hoy", (p) => nav.aSesion(p));
-        break;
+      return;
+    }
+    if (boton.dataset["minserie"]) { d.minutosPorSerie = Number(boton.dataset["minserie"]); return repintar(); }
+    if (boton.dataset["modo"]) { d.modo = boton.dataset["modo"] as Hoy["modo"]; return repintar(); }
+    if (boton.dataset["enfoque"]) {
+      d.enfoqueId = boton.dataset["enfoque"]!;
+      otrosAbierto = false;
+      repintar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    switch (accion) {
+      case "empezar": {
+        const crear = crearPlan(u);
+        const res = crear();
+        if (!res.ok) { aviso(res.error); return; }
+        mostrarDetallePlan(ctx.catalogo, res.valor, `${nombreEnfoque(d.enfoqueId)} · ${d.series} × ${d.minutosPorSerie} min`, (p) => nav.aSesion(p), crear);
+        return;
       }
-      case "empezar-rapido": {
-        const cfg = ConfiguradorStore.configRapida(usuario, minutosRapido);
-        const res = generarSesion(catalogo, cfg);
-        if (res.ok) nav.aSesion(res.valor);
-        else aviso(res.error);
-        break;
-      }
-      case "montar":
-        nav.aConfigurador();
-        break;
-      case "ajustes":
-        nav.aAjustes();
-        break;
+      case "toggle-hoy": hoyAbierto = !hoyAbierto; return repintar();
+      case "toggle-otros": otrosAbierto = !otrosAbierto; return repintar();
+      case "series-menos": d.series = Math.max(1, d.series - 1); return repintar();
+      case "series-mas": d.series = Math.min(8, d.series + 1); return repintar();
+      case "reps-menos": d.repeticiones = Math.max(2, d.repeticiones - 1); return repintar();
+      case "reps-mas": d.repeticiones = Math.min(50, d.repeticiones + 1); return repintar();
+      case "volver-habitual": hoy = hoyDesde(h); return repintar();
+      case "montar": nav.aConfigurador(); return;
     }
   }
 
   raiz.addEventListener("click", alPulsar);
+  // Primero se lanza la carga (marca "cargando" al momento) y luego se
+  // suscribe: así no se pinta con el perfil de la visita anterior.
+  const carga = app.stores.inicio.cargar();
   const desuscribir = app.stores.inicio.suscribir(pintar);
-  void app.stores.inicio.cargar();
+  void carga;
 
   return () => {
     desuscribir();
     raiz.removeEventListener("click", alPulsar);
     document.querySelector(".velo")?.remove();
   };
+}
+
+/** Olvida lo elegido "para hoy" (tras cambiar el habitual en Ajustes). */
+export function reiniciarHoy(): void {
+  hoy = null;
 }

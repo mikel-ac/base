@@ -13,4 +13,25 @@ export interface Usuario {
     materialPorDefecto: Material[];
     onboardingHecho: boolean;
     creadoEn: number;
+    /** Tu entrenamiento de siempre (el botón grande de Inicio). Se edita en Ajustes. */
+    habitual?: EntrenoHabitual;
+    /** Última modificación del perfil (para sincronizar: gana el más reciente). */
+    actualizadoEn?: number;
 }
+/** El entrenamiento por series de siempre: lo que sale en grande en Inicio. */
+export interface EntrenoHabitual {
+    /** Id de ENFOQUES_DIA (cuerpo entero, pierna y glúteo…). */
+    enfoqueId: string;
+    series: number;
+    minutosPorSerie: number;
+    calentamientoMin: number;
+    workSec: number;
+    restSec: number;
+    /** Descanso entre series, en segundos. */
+    descansoSerieSec: number;
+    modo: "tiempo" | "repeticiones";
+    repeticiones: number;
+}
+export declare const HABITUAL_POR_DEFECTO: EntrenoHabitual;
+/** El habitual del usuario, completado con valores por defecto. */
+export declare function habitualDe(u: Usuario): EntrenoHabitual;

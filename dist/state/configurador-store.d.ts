@@ -74,6 +74,7 @@ export declare class ConfiguradorStore extends Store<ConfiguradorState> {
     fijarZonaTrabajo(zona: ZonaTrabajo): void;
     fijarBajoImpacto(activo: boolean): void;
     alternarFocusSil(tipo: Tipo): void;
+    fijarMaterialSil(lista: Material[]): void;
     alternarMaterialSil(m: Material): void;
     alternarMolestiaHoySil(z: Zona): void;
     fijarNivelDiaSil(nivel: number | null): void;

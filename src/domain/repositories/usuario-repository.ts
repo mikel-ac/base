@@ -14,7 +14,12 @@ export interface UsuarioRepository {
   /** Cambia el perfil activo (dispositivos compartidos). */
   establecerActivo(id: string): Promise<void>;
   /** Crea o actualiza (por id). */
-  guardar(u: Usuario): Promise<void>;
+  /**
+   * Guarda el perfil y lo marca como modificado ahora (actualizadoEn), para
+   * que la sincronización sepa que hay que subirlo. `conservarSello` lo usa
+   * la propia sincronización al aplicar lo que baja de la nube.
+   */
+  guardar(u: Usuario, conservarSello?: boolean): Promise<void>;
   /** Todos los perfiles del dispositivo (para el selector). */
   listar(): Promise<Usuario[]>;
 }

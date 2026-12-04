@@ -172,11 +172,11 @@ export function montarDisenador(
         <p class="lbl" style="margin-top:14px">Tipo de sesión</p>
         <div class="seg">
           <button data-modo-diseno="corrida" class="${!circuito ? "on" : ""}">Sesión corrida</button>
-          <button data-modo-diseno="circuito" class="${circuito ? "on" : ""}">Por circuito</button>
+          <button data-modo-diseno="circuito" class="${circuito ? "on" : ""}">Por series</button>
         </div>
         <p class="hint">${
           circuito
-            ? "Diseñas UNA vuelta con los ejercicios que elijas; se repite las veces que digas."
+            ? "Diseñas UNA serie con los ejercicios que elijas; se repite las veces que digas."
             : "Los ejercicios que añadas se hacen una vez, en el orden que los pongas."
         }</p>
       </div>
@@ -186,16 +186,16 @@ export function montarDisenador(
           ? `
         <div class="ds-tiempos">
           <div class="stp" style="justify-content:space-between; display:flex; align-items:center;">
-            <div><div class="nm">Vueltas</div><div class="hint">veces que repites la vuelta</div></div>
+            <div><div class="nm">Series</div><div class="hint">veces que repites la serie</div></div>
             <div class="stp-c">
-              <button data-accion="ds-vueltas-menos" aria-label="Menos vueltas">−</button>
+              <button data-accion="ds-vueltas-menos" aria-label="Menos series">−</button>
               <span class="v">${vueltas}</span>
-              <button data-accion="ds-vueltas-mas" aria-label="Más vueltas">+</button>
+              <button data-accion="ds-vueltas-mas" aria-label="Más series">+</button>
             </div>
           </div>
-          <p class="lbl" style="margin-top:12px">Descanso entre vueltas</p>
+          <p class="lbl" style="margin-top:12px">Descanso entre series</p>
           <div class="chips">${[30, 45, 60, 90, 120].map((d) => `<button class="chip ${descansoVueltaSec === d ? "on" : ""}" data-ds-descvuelta="${d}">${d}s</button>`).join("")}</div>
-          <p class="lbl" style="margin-top:12px">Dentro de la vuelta</p>
+          <p class="lbl" style="margin-top:12px">Dentro de la serie</p>
           <div class="chips">
             <button class="chip ${modoCircuito === "tiempo" ? "on" : ""}" data-ds-modocirc="tiempo">Por tiempo</button>
             <button class="chip ${modoCircuito === "repeticiones" ? "on" : ""}" data-ds-modocirc="repeticiones">Por repeticiones</button>
@@ -244,7 +244,7 @@ export function montarDisenador(
       </div>
 
       <div id="ds-cal">${htmlBloque("calentamiento", "Calentamiento")}</div>
-      <div id="ds-prin">${htmlBloque("principal", circuito ? "La vuelta" : "Principal")}</div>
+      <div id="ds-prin">${htmlBloque("principal", circuito ? "La serie" : "Principal")}</div>
 
       <button class="btn primary wide" data-accion="guardar" style="margin-top:18px">Guardar entrenamiento</button>
       <p class="hint" style="text-align:center;margin-top:10px">
@@ -531,7 +531,7 @@ export function montarDisenador(
   async function guardar(): Promise<void> {
     if (!usuario) return;
     if (principal.length === 0) {
-      aviso(circuito ? "Añade al menos un ejercicio a la vuelta." : "Añade al menos un ejercicio al bloque principal.");
+      aviso(circuito ? "Añade al menos un ejercicio a la serie." : "Añade al menos un ejercicio al bloque principal.");
       return;
     }
     const campoNombre = raiz.querySelector<HTMLInputElement>("#ds-nombre");

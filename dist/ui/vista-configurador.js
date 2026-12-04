@@ -1,4 +1,4 @@
-import { NIVEL_MAX, NIVEL_MIN, TODAS_ZONAS, TODOS_MATERIALES, MATERIAL_ETIQUETA } from "../domain/entities/tipos.js";
+import { NIVEL_MAX, NIVEL_MIN, TODAS_ZONAS, MATERIALES_UI, materialUIActivo, alternarMaterialUI, textoMaterial } from "../domain/entities/tipos.js";
 import { numEjerciciosPara } from "../domain/usecases/generar-sesion.js";
 import { clamp, redondear2 } from "../core/util.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
@@ -79,17 +79,17 @@ export function montarConfigurador(ctx, nav) {
         <p class="lbl">Tipo de sesión</p>
         <div class="seg">
           <button data-modo-sesion="corrida" class="${!s.circuito ? "on" : ""}">Sesión corrida</button>
-          <button data-modo-sesion="circuito" class="${s.circuito ? "on" : ""}">Por circuito</button>
+          <button data-modo-sesion="circuito" class="${s.circuito ? "on" : ""}">Por series</button>
         </div>
         <p class="hint">${s.circuito
-            ? "Una vuelta de ejercicios con lógica muscular, que repites varias veces."
-            : "Ejercicios encadenados sin repetir vueltas, repartidos por patrón."}</p>
+            ? "Una serie de ejercicios con lógica muscular, que repites varias veces."
+            : "Ejercicios encadenados, sin repetir series, repartidos por patrón."}</p>
       </div>
 
       <div>
         <p class="lbl">Material</p>
         <div class="chips">
-          ${TODOS_MATERIALES.map((m) => chip("material", m, MATERIAL_ETIQUETA[m], s.material.includes(m))).join("")}
+          ${MATERIALES_UI.map((m) => chip("material", m.id, m.nombre, materialUIActivo(m, s.material))).join("")}
         </div>
       </div>
 
@@ -97,22 +97,22 @@ export function montarConfigurador(ctx, nav) {
         <p class="lbl">Grupos del día</p>
         <div class="chips">${ENFOQUES_DIA.map((e) => `<button class="chip ${s.enfoqueId === e.id ? "on" : ""}" data-enfoque="${e.id}">${esc(e.nombre)}</button>`).join("")}</div>
 
-        <p class="lbl" style="margin-top:14px">Minutos por vuelta</p>
+        <p class="lbl" style="margin-top:14px">Minutos por serie</p>
         <div class="chips">${[8, 10, 12, 15, 20].map((m) => `<button class="chip ${s.minutosPorVuelta === m ? "on" : ""}" data-minvuelta="${m}">${m} min</button>`).join("")}</div>
 
         <div class="stp" style="margin-top:14px">
-          <div><div class="nm">Vueltas</div><div class="hint">veces que repites la vuelta</div></div>
+          <div><div class="nm">Series</div><div class="hint">veces que repites la serie</div></div>
           <div class="stp-c">
-            <button data-accion="vueltas-menos" aria-label="Menos vueltas">−</button>
+            <button data-accion="vueltas-menos" aria-label="Menos series">−</button>
             <span class="v">${s.vueltas}</span>
-            <button data-accion="vueltas-mas" aria-label="Más vueltas">+</button>
+            <button data-accion="vueltas-mas" aria-label="Más series">+</button>
           </div>
         </div>
 
-        <p class="lbl" style="margin-top:14px">Descanso entre vueltas</p>
+        <p class="lbl" style="margin-top:14px">Descanso entre series</p>
         <div class="chips">${[30, 45, 60, 90, 120].map((d) => `<button class="chip ${s.descansoVueltaSec === d ? "on" : ""}" data-descvuelta="${d}">${d}s</button>`).join("")}</div>
 
-        <p class="lbl" style="margin-top:14px">Dentro de la vuelta</p>
+        <p class="lbl" style="margin-top:14px">Dentro de la serie</p>
         <div class="chips">
           <button class="chip ${s.modoCircuito === "tiempo" ? "on" : ""}" data-modocirc="tiempo">Por tiempo</button>
           <button class="chip ${s.modoCircuito === "repeticiones" ? "on" : ""}" data-modocirc="repeticiones">Por repeticiones</button>
@@ -145,7 +145,7 @@ export function montarConfigurador(ctx, nav) {
             .map((z) => chip("zona-trabajo", z, ETIQUETA_ZONA_TRABAJO[z], s.zonaTrabajo === z))
             .join("")}
         </div>
-        ${s.zonaTrabajo !== "todo" ? `<p class="hint">Sesión centrada en esa zona. En sesiones largas se repiten ejercicios en circuito.</p>` : ""}
+        ${s.zonaTrabajo !== "todo" ? `<p class="hint">Sesión centrada en esa zona. En sesiones largas se repiten ejercicios.</p>` : ""}
       </div>
       ` : ""}
 
@@ -186,11 +186,11 @@ export function montarConfigurador(ctx, nav) {
             ? `<div class="frow">
                  <div>
                    <div class="nm">Entrenamiento</div>
-                   <div class="hint">${s.vueltas} vueltas × ${s.minutosPorVuelta} min</div>
+                   <div class="hint">${s.vueltas} series × ${s.minutosPorVuelta} min</div>
                  </div>
                  <div class="derivado">${s.minutosPorVuelta * s.vueltas} min</div>
                </div>
-               <p class="hint">Lo marca el circuito: cambia las vueltas o los minutos por vuelta para ajustarlo.</p>`
+               <p class="hint">Lo marcan las series: cambia cuántas son o sus minutos para ajustarlo.</p>`
             : filaStepper("durMin", "Entrenamiento", "min")}
       </div>
 
@@ -201,7 +201,7 @@ export function montarConfigurador(ctx, nav) {
               ${filaStepper("workSec", "Trabajo", "s")}
               ${filaStepper("restSec", "Descanso", "s")}
               <p class="hint">${s.circuito
-                ? `Con estos tiempos, cada vuelta tendrá unos ${Math.max(3, Math.round((s.minutosPorVuelta * 60) / (s.workSec + s.restSec)))} ejercicios.`
+                ? `Con estos tiempos, cada serie tendrá unos ${Math.max(3, Math.round((s.minutosPorVuelta * 60) / (s.workSec + s.restSec)))} ejercicios.`
                 : `Con estos tiempos: ${numEjercicios} ejercicios de entrenamiento.`}</p>
             </div>`}
 
@@ -248,8 +248,11 @@ export function montarConfigurador(ctx, nav) {
         if (d["zonaTrabajo"])
             return configurador.fijarZonaTrabajo(d["zonaTrabajo"]);
         if (d["material"]) {
+            const m = MATERIALES_UI.find((x) => x.id === d["material"]);
+            if (!m)
+                return;
             boton.classList.toggle("on");
-            return configurador.alternarMaterialSil(d["material"]);
+            return configurador.fijarMaterialSil(alternarMaterialUI(m, configurador.obtener().material));
         }
         if (d["zona"]) {
             boton.classList.toggle("on");
@@ -315,7 +318,7 @@ export function montarConfigurador(ctx, nav) {
                             etiqueta: "Material disponible",
                             valor: sinMaterial
                                 ? "Ninguno (solo peso corporal)"
-                                : s.material.map((m) => MATERIAL_ETIQUETA[m]).join(", "),
+                                : textoMaterial(s.material),
                             ojo: sinMaterial,
                         },
                         {

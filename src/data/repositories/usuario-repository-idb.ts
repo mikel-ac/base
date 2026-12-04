@@ -50,8 +50,9 @@ export class UsuarioRepositoryIdb implements UsuarioRepository {
     await pedir(almacen(this.db, "meta", "readwrite").put({ clave: CLAVE_ACTIVO, valor: id }));
   }
 
-  async guardar(u: Usuario): Promise<void> {
-    await pedir(almacen(this.db, "usuarios", "readwrite").put(u));
+  async guardar(u: Usuario, conservarSello = false): Promise<void> {
+    const conSello = conservarSello ? u : { ...u, actualizadoEn: Date.now() };
+    await pedir(almacen(this.db, "usuarios", "readwrite").put(conSello));
   }
 
   async listar(): Promise<Usuario[]> {

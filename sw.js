@@ -12,7 +12,7 @@
      caché del navegador que pone GitHub Pages.
    - Vídeos e imágenes de ./media/: caché PERSISTENTE (MEDIA_CACHE), primero
      la copia guardada. No cambian con el código y pesan mucho. */
-const APP_CACHE = "base-v40";
+const APP_CACHE = "base-v41";
 const MEDIA_CACHE = "base-media";
 const CORE = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",

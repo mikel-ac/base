@@ -42,8 +42,9 @@ export class UsuarioRepositoryIdb {
     async establecerActivo(id) {
         await pedir(almacen(this.db, "meta", "readwrite").put({ clave: CLAVE_ACTIVO, valor: id }));
     }
-    async guardar(u) {
-        await pedir(almacen(this.db, "usuarios", "readwrite").put(u));
+    async guardar(u, conservarSello = false) {
+        const conSello = conservarSello ? u : { ...u, actualizadoEn: Date.now() };
+        await pedir(almacen(this.db, "usuarios", "readwrite").put(conSello));
     }
     async listar() {
         const todos = await pedir(almacen(this.db, "usuarios", "readonly").getAll());

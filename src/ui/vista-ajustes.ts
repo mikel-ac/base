@@ -15,6 +15,21 @@ import type { Musculo } from "../domain/entities/musculos.js";
 import { confirmarResumen } from "./dialogo.js";
 import { htmlNav, manejarNav } from "./nav.js";
 import { VERSION_APP } from "./version.js";
+import { habitualDe, type EntrenoHabitual } from "../domain/entities/usuario.js";
+import { ENFOQUES_DIA } from "../domain/usecases/generar-circuito.js";
+import { reiniciarHoy } from "./vista-inicio.js";
+
+/** Límites y pasos de cada valor del entrenamiento habitual. */
+const LIM_HABITUAL: Record<"series" | "minutosPorSerie" | "calentamientoMin" | "workSec" | "restSec" | "descansoSerieSec" | "repeticiones", { min: number; max: number; paso: number }> = {
+  series: { min: 1, max: 8, paso: 1 },
+  minutosPorSerie: { min: 4, max: 30, paso: 1 },
+  calentamientoMin: { min: 0, max: 10, paso: 1 },
+  workSec: { min: 15, max: 120, paso: 5 },
+  restSec: { min: 0, max: 90, paso: 5 },
+  descansoSerieSec: { min: 0, max: 180, paso: 15 },
+  repeticiones: { min: 2, max: 50, paso: 1 },
+};
+type CampoHabitual = keyof typeof LIM_HABITUAL;
 
 /**
  * PANTALLA DE AJUSTES / PERFIL (guía §7): nombre, objetivo semanal,
@@ -172,6 +187,8 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         </div>
       </div>
 
+      ${htmlHabitual(habitualDe(u))}
+
       <details class="cuenta-plegable">
         <summary>
           <span>Cuenta y sincronización</span>
@@ -215,6 +232,42 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
     campoNombre?.addEventListener("change", () => {
       void guardar({ nombre: campoNombre.value.trim() === "" ? "Yo" : campoNombre.value.trim() });
     });
+  }
+
+  function htmlHabitual(h: EntrenoHabitual): string {
+    const fila = (campo: CampoHabitual, etiqueta: string, pista: string, valor: string) => `
+      <div class="frow">
+        <div><div class="nm">${etiqueta}</div>${pista ? `<div class="hint">${pista}</div>` : ""}</div>
+        <div class="stp">
+          <button data-hab="${campo}" data-dir="-" aria-label="Menos ${etiqueta.toLowerCase()}">−</button>
+          <span class="v">${valor}</span>
+          <button data-hab="${campo}" data-dir="+" aria-label="Más ${etiqueta.toLowerCase()}">+</button>
+        </div>
+      </div>`;
+    return `
+      <div>
+        <p class="lbl">Tu entrenamiento habitual</p>
+        <p class="hint" style="margin-top:0">Es el que sale en grande en Inicio.</p>
+        <div class="chips">${ENFOQUES_DIA.map((e) => `<button class="chip ${h.enfoqueId === e.id ? "on" : ""}" data-hab-enfoque="${e.id}">${esc(e.nombre)}</button>`).join("")}</div>
+        ${fila("series", "Series", "", String(h.series))}
+        ${fila("minutosPorSerie", "Minutos por serie", "", `${h.minutosPorSerie} min`)}
+        ${fila("calentamientoMin", "Calentamiento", "", `${h.calentamientoMin} min`)}
+        ${fila("descansoSerieSec", "Descanso entre series", "", `${h.descansoSerieSec} s`)}
+        <div class="seg" style="margin-top:12px">
+          <button data-hab-modo="tiempo" class="${h.modo === "tiempo" ? "on" : ""}">Por tiempo</button>
+          <button data-hab-modo="repeticiones" class="${h.modo === "repeticiones" ? "on" : ""}">Por repeticiones</button>
+        </div>
+        ${h.modo === "tiempo"
+          ? `${fila("workSec", "Trabajo", "cada ejercicio", `${h.workSec} s`)}${fila("restSec", "Descanso", "entre ejercicios", `${h.restSec} s`)}`
+          : fila("repeticiones", "Repeticiones", 'avanzas tú con "Hecho"', String(h.repeticiones))}
+      </div>`;
+  }
+
+  function guardarHabitual(cambios: Partial<EntrenoHabitual>): void {
+    if (!usuario) return;
+    const h = { ...habitualDe(usuario), ...cambios };
+    reiniciarHoy();
+    void guardar({ habitual: h }).then(() => void app.sync.sincronizar());
   }
 
   function alPulsar(ev: Event): void {
@@ -270,6 +323,15 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         );
       }
       return;
+    }
+    if (d["habEnfoque"]) return guardarHabitual({ enfoqueId: d["habEnfoque"]! });
+    if (d["habModo"]) return guardarHabitual({ modo: d["habModo"] as EntrenoHabitual["modo"] });
+    if (d["hab"]) {
+      const campo = d["hab"] as CampoHabitual;
+      const lim = LIM_HABITUAL[campo];
+      const actual = habitualDe(u)[campo];
+      const nuevo = clamp(actual + (d["dir"] === "+" ? lim.paso : -lim.paso), lim.min, lim.max);
+      return guardarHabitual({ [campo]: nuevo } as Partial<EntrenoHabitual>);
     }
     if (d["objetivo"]) {
       return void guardar({ objetivoSemanal: clamp(u.objetivoSemanal + (d["objetivo"] === "+1" ? 1 : -1), 1, 7) });

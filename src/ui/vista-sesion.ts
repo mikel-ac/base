@@ -127,7 +127,7 @@ const FASE_TEXTO: Record<string, string> = {
   prep: "Prepárate",
   "prep-principal": "Empieza el entrenamiento",
   "transicion-cal": "Siguiente ejercicio",
-  "descanso-vuelta": "Descanso entre vueltas",
+  "descanso-vuelta": "Descanso entre series",
   trabajo: "Trabajo",
   descanso: "Descanso",
   fin: "Fin",
@@ -312,7 +312,7 @@ export function montarSesion(ctx: Ctx, nav: Nav, plan: PlanSesion, estadoInicial
       <div class="runner">
         <div class="rhd">
           <span class="prog">${bloqueTexto} · ${s.indice + 1} / ${s.pasos.length}${
-            paso.vuelta ? ` · Vuelta ${paso.vuelta}/${s.vueltas}` : ""
+            paso.vuelta ? ` · Serie ${paso.vuelta}/${s.vueltas}` : ""
           }</span>
           <button class="link" data-accion="terminar">Salir</button>
         </div>

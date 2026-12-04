@@ -160,6 +160,7 @@ export class ConfiguradorStore extends Store<ConfiguradorState> {
   // Variantes "silenciosas": actualizan el estado sin repintar, para que el
   // chip/toggle anime en el sitio (la clase .on la cambia la vista).
   alternarFocusSil(tipo: Tipo): void { this.fijarSilencioso({ focus: alternar(this.obtener().focus, tipo), enfasis: null }); }
+  fijarMaterialSil(lista: Material[]): void { this.fijarSilencioso({ material: [...lista] }); }
   alternarMaterialSil(m: Material): void { this.fijarSilencioso({ material: alternar(this.obtener().material, m) }); }
   alternarMolestiaHoySil(z: Zona): void { this.fijarSilencioso({ molestiasHoy: alternar(this.obtener().molestiasHoy, z) }); }
   fijarNivelDiaSil(nivel: number | null): void { this.fijarSilencioso({ nivelDia: nivel }); }

@@ -852,3 +852,29 @@ textarea.field, select.field { width: 100%; font-family: var(--fb); font-size: 1
   font-family: var(--fd); font-size: 20px; color: var(--accent-ink);
   padding: 6px 12px; border: 2px dashed var(--line-soft); flex: none;
 }
+
+/* ---------- Inicio (dic 2026): entrenamiento habitual ---------- */
+.semana-mini { text-align: right; }
+.semana-mini .dots { justify-content: flex-end; }
+.semana-mini .dots i { width: 12px; height: 12px; }
+.card.habitual { padding-bottom: 18px; }
+.hab-t { font-family: var(--fd); font-size: 40px; line-height: .95; text-transform: uppercase; margin-top: 4px; }
+.hab-s { font-family: var(--fd); font-size: 22px; line-height: 1.1; margin-top: 6px; }
+.hab-go { margin-top: 16px; font-size: 20px; padding-top: 14px; padding-bottom: 14px; }
+.inicio-hoy { margin-top: -4px; }
+.inicio-otros { display: flex; flex-direction: column; gap: 6px; margin-top: -4px; }
+.otro-fila {
+  display: flex; justify-content: space-between; align-items: center;
+  min-height: 52px; padding: 12px 14px; text-align: left;
+  background: var(--card); color: var(--ink); border: 2px solid var(--line);
+  font-family: var(--fb); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  cursor: pointer;
+}
+.otro-fila .chev { color: var(--accent-ink); font-size: 18px; }
+.disc.disc-grande {
+  justify-content: space-between; width: 100%; margin: 0;
+  min-height: 50px; padding: 12px 14px;
+  border: 2px solid var(--line); background: transparent;
+  font-size: 12px; font-weight: 700; color: var(--ink);
+}
+.disc.disc-grande .plus { color: var(--accent-ink); }

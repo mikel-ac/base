@@ -203,7 +203,7 @@ export function montarGestor(ctx, nav) {
 
       <p class="lbl" style="margin-top:14px">Músculos que trabaja</p>
       <div class="chips" id="g-mus">${MUSCULOS.map((m) => `<button data-mus="${m}" class="chip ${musSel.has(m) ? "on" : ""}">${MUSCULO_ETIQUETA[m]}</button>`).join("")}</div>
-      <p class="hint" style="margin-top:6px">Se usa para montar circuitos con lógica (que no caigan dos ejercicios del mismo grupo seguidos). Los de movilidad pueden ir sin marcar.</p>
+      <p class="hint" style="margin-top:6px">Se usa para montar series con lógica (que no caigan dos ejercicios del mismo grupo seguidos). Los de movilidad pueden ir sin marcar.</p>
 
       <p class="lbl" style="margin-top:14px">Material necesario</p>
       <div class="chips" id="g-mat">${segMat}</div>

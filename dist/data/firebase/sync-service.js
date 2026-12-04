@@ -91,9 +91,10 @@ export class SyncService {
                     molestiasPermanentes: remoto.molestiasPermanentes ?? local.molestiasPermanentes,
                     materialPorDefecto: remoto.materialPorDefecto ?? local.materialPorDefecto,
                     onboardingHecho: remoto.onboardingHecho ?? local.onboardingHecho,
+                    ...(remoto.habitual ? { habitual: remoto.habitual } : {}),
                 };
                 fusion.actualizadoEn = remotoTs;
-                await this.deps.usuarios.guardar(fusion);
+                await this.deps.usuarios.guardar(fusion, true);
                 return;
             }
         }
@@ -105,6 +106,7 @@ export class SyncService {
             molestiasPermanentes: local.molestiasPermanentes,
             materialPorDefecto: local.materialPorDefecto,
             onboardingHecho: local.onboardingHecho,
+            ...(local.habitual ? { habitual: local.habitual } : {}),
             actualizadoEn: localTs,
         });
     }

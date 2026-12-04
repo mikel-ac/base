@@ -55,11 +55,13 @@ export function mostrarDetallePlan(
           <h2>${esc(titulo)}</h2>
           <button class="panel-x" data-accion="cerrar-panel" aria-label="Cerrar">✕</button>
         </div>
-        <p class="sub">${plan.cfg.durMin} min + ${plan.cfg.calentamientoMin} de calentamiento · intervalos de ${plan.cfg.workSec}/${plan.cfg.restSec}s</p>
+        <p class="sub">${plan.circuito
+          ? `${plan.circuito.vueltas} series · ${plan.cfg.calentamientoMin} min de calentamiento · ${plan.circuito.modo === "repeticiones" ? `${plan.circuito.repeticiones ?? 12} repeticiones` : `${plan.cfg.workSec}/${plan.cfg.restSec}s`}`
+          : `${plan.cfg.durMin} min + ${plan.cfg.calentamientoMin} de calentamiento · intervalos de ${plan.cfg.workSec}/${plan.cfg.restSec}s`}</p>
         <p class="sub">Toca un ejercicio para su detalle, o &#10227; para cambiarlo por otro.</p>
         ${plan.calentamiento.length > 0 ? `<h3>Calentamiento</h3>
         <ol>${plan.calentamiento.map((a, i) => filaHTML(a, "calentamiento", i)).join("")}</ol>` : ""}
-        <h3>Entrenamiento (${plan.principal.length})</h3>
+        <h3>${plan.circuito ? `La serie · se repite ${plan.circuito.vueltas} ${plan.circuito.vueltas === 1 ? "vez" : "veces"} (${plan.principal.length})` : `Entrenamiento (${plan.principal.length})`}</h3>
         <ol>${plan.principal.map((a, i) => filaHTML(a, "principal", i)).join("")}</ol>
         <div class="row">
           ${regenerar === null ? "" : `<button class="btn" data-accion="regenerar">Otra lista</button>`}

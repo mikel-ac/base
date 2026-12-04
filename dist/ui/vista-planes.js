@@ -39,7 +39,7 @@ function resumenPlan(p) {
             // no los de la sesión entera). Se muestra la estructura real.
             const porVuelta = p.fijo.principal.length;
             const partes = [
-                `${porVuelta} ejercicio${porVuelta === 1 ? "" : "s"} × ${c.vueltas} vuelta${c.vueltas === 1 ? "" : "s"}`,
+                `${porVuelta} ejercicio${porVuelta === 1 ? "" : "s"} × ${c.vueltas} serie${c.vueltas === 1 ? "" : "s"}`,
                 c.modo === "repeticiones" ? `${c.repeticiones ?? 12} reps` : `${p.fijo.workSec}/${p.fijo.restSec}s`,
             ];
             return partes.join(" · ");

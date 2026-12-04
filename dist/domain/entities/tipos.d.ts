@@ -36,6 +36,24 @@ export declare const TODOS_PATRONES: readonly Patron[];
 export declare const TODOS_MATERIALES: readonly Material[];
 /** Etiqueta legible de cada material (para chips y filtros). */
 export declare const MATERIAL_ETIQUETA: Record<Material, string>;
+/**
+ * Material tal como se ofrece en la interfaz. "Banda" y "Gomas con mangos"
+ * son, para el uso real, la misma cosa: se muestran como un único "Gomas"
+ * que marca o desmarca los dos a la vez. Por dentro siguen existiendo los dos
+ * valores, para no tocar ejercicios, planes ni sincronización.
+ */
+export interface MaterialUI {
+    id: string;
+    nombre: string;
+    materiales: Material[];
+}
+export declare const MATERIALES_UI: readonly MaterialUI[];
+/** ¿Está marcado ese material de interfaz? (alguno de sus valores internos) */
+export declare function materialUIActivo(m: MaterialUI, lista: readonly Material[]): boolean;
+/** Marca o desmarca un material de interfaz (todos sus valores internos). */
+export declare function alternarMaterialUI(m: MaterialUI, lista: readonly Material[]): Material[];
+/** Texto legible de una lista de material, ya agrupado ("Esterilla, Gomas"). */
+export declare function textoMaterial(lista: readonly Material[]): string;
 export declare const TODAS_ZONAS: readonly Zona[];
 export declare const TODOS_IMPACTOS: readonly Impacto[];
 /** Zona de trabajo del ejercicio (para filtrar y para sustituir por zona).

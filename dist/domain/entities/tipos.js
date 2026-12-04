@@ -34,6 +34,27 @@ export const MATERIAL_ETIQUETA = {
     eliptica: "Elíptica",
     bici: "Bici",
 };
+export const MATERIALES_UI = [
+    { id: "esterilla", nombre: "Esterilla", materiales: ["esterilla"] },
+    { id: "gomas", nombre: "Gomas", materiales: ["banda", "goma_mangos"] },
+    { id: "tabla", nombre: "Tabla", materiales: ["tabla"] },
+    { id: "eliptica", nombre: "Elíptica", materiales: ["eliptica"] },
+    { id: "bici", nombre: "Bici", materiales: ["bici"] },
+];
+/** ¿Está marcado ese material de interfaz? (alguno de sus valores internos) */
+export function materialUIActivo(m, lista) {
+    return m.materiales.some((x) => lista.includes(x));
+}
+/** Marca o desmarca un material de interfaz (todos sus valores internos). */
+export function alternarMaterialUI(m, lista) {
+    return materialUIActivo(m, lista)
+        ? lista.filter((x) => !m.materiales.includes(x))
+        : [...lista, ...m.materiales.filter((x) => !lista.includes(x))];
+}
+/** Texto legible de una lista de material, ya agrupado ("Esterilla, Gomas"). */
+export function textoMaterial(lista) {
+    return MATERIALES_UI.filter((m) => materialUIActivo(m, lista)).map((m) => m.nombre).join(", ");
+}
 export const TODAS_ZONAS = ["hombro", "muneca", "codo", "rodilla", "tobillo", "gemelo", "lumbar", "cuello"];
 export const TODOS_IMPACTOS = ["bajo", "medio", "alto"];
 export const ZONAS_TRABAJO = ["tren_superior", "core", "pierna_gluteo", "movilidad", "global"];

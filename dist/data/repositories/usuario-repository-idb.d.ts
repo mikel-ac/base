@@ -5,6 +5,6 @@ export declare class UsuarioRepositoryIdb implements UsuarioRepository {
     constructor(db: IDBDatabase);
     obtenerActivo(): Promise<Usuario>;
     establecerActivo(id: string): Promise<void>;
-    guardar(u: Usuario): Promise<void>;
+    guardar(u: Usuario, conservarSello?: boolean): Promise<void>;
     listar(): Promise<Usuario[]>;
 }
