@@ -1,6 +1,8 @@
-import { ZONAS_TRABAJO, ZONA_TRABAJO_ETIQUETA, TODOS_MATERIALES, MATERIAL_ETIQUETA } from "../domain/entities/tipos.js";
+import { ZONAS_TRABAJO, ZONA_TRABAJO_ETIQUETA, MATERIALES_UI, materialUIActivo, alternarMaterialUI, textoMaterial } from "../domain/entities/tipos.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import { guardarOverride, zonaTrabajoDe, esAnadido, crearEjercicioUsuario, actualizarAnadido, eliminarEjercicio, patronDesde, exportarTextos, importarTextos, } from "../data/overrides.js";
+import { tieneVideo } from "./detalle-ejercicio.js";
+import { leerOcultos, fijarOcultos } from "../data/ocultos.js";
 import { urlMediaUsuario, guardarMediaUsuario, borrarMediaUsuario, exportarMedios, importarMedios } from "../data/media-usuario.js";
 import { leerColoresGoma } from "../data/colores-goma.js";
 import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
@@ -35,6 +37,13 @@ export function montarGestor(ctx, nav) {
     const filtroTipos = new Set();
     const filtroZonas = new Set();
     const filtroMateriales = new Set();
+    /** Filtros rápidos: solo los que no tienen vídeo / solo los ocultos. */
+    let soloSinVideo = false;
+    let soloOcultos = false;
+    let ocultos = leerOcultos();
+    /** ids sin vídeo (se rellena en segundo plano al abrir el Gestor). */
+    const sinVideo = new Set();
+    let videoComprobado = false;
     raiz.classList.add("sin-nav");
     function filtrados() {
         const q = busca.trim().toLowerCase();
@@ -46,6 +55,10 @@ export function montarGestor(ctx, nav) {
             if (filtroZonas.size > 0 && !filtroZonas.has(zonaTrabajoDe(e)))
                 return false;
             if (filtroMateriales.size > 0 && !e.materiales.some((m) => filtroMateriales.has(m)))
+                return false;
+            if (soloSinVideo && !sinVideo.has(e.id))
+                return false;
+            if (soloOcultos && !ocultos.has(e.id))
                 return false;
             return true;
         });
@@ -72,8 +85,9 @@ export function montarGestor(ctx, nav) {
             cuerpo += delGrupo
                 .map((e) => `<button class="histrow" data-editar="${e.id}">
             <div class="hr-main">
-              <div class="hr-f">${esc(e.nombre)}${esAnadido(e.id) ? ' <span class="etq">propio</span>' : ""}</div>
-              <div class="hr-s">${ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)]}${e.porLados ? " · dos lados" : ""}${e.materiales.length > 0 ? " · " + e.materiales.map((m) => MATERIAL_ETIQUETA[m]).join(", ") : ""}</div>
+              <div class="hr-f">${esc(e.nombre)}${esAnadido(e.id) ? ' <span class="etq">propio</span>' : ""}${ocultos.has(e.id) ? ' <span class="etq">oculto</span>' : ""}</div>
+              <div class="hr-s">${ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)]}${e.porLados ? " · dos lados" : ""}${e.materiales.length > 0 ? " · " + textoMaterial(e.materiales) : ""}${sinVideo.has(e.id) ? ' · <span class="fila-video">sin vídeo</span>' : ""}</div>
+              ${soloSinVideo ? `<div class="hr-s">Archivo esperado: <code>media/${esc(e.id)}.mp4</code></div>` : ""}
             </div>
             <span class="chev">›</span>
           </button>`)
@@ -84,7 +98,7 @@ export function montarGestor(ctx, nav) {
     function pintarLista() {
         const chipsTipo = TIPOS.map((t) => `<button class="chip ${filtroTipos.has(t) ? "on" : ""}" data-ftipo="${t}">${TIPO_ETIQUETA[t]}</button>`).join("");
         const chipsZona = ZONAS_TRABAJO.map((z) => `<button class="chip ${filtroZonas.has(z) ? "on" : ""}" data-fzona="${z}">${ZONA_TRABAJO_ETIQUETA[z]}</button>`).join("");
-        const chipsMatFiltro = TODOS_MATERIALES.map((m) => `<button class="chip ${filtroMateriales.has(m) ? "on" : ""}" data-fmat="${m}">${MATERIAL_ETIQUETA[m]}</button>`).join("");
+        const chipsMatFiltro = MATERIALES_UI.map((m) => `<button class="chip ${materialUIActivo(m, [...filtroMateriales]) ? "on" : ""}" data-fmat="${m.id}">${m.nombre}</button>`).join("");
         raiz.innerHTML = `
       <button class="back" data-accion="volver">← Ajustes</button>
       <h1 class="scr-title">Gestor de ejercicios</h1>
@@ -98,6 +112,11 @@ export function montarGestor(ctx, nav) {
         </div>
         <p class="hint" style="margin-top:6px">Aunque la app sincroniza tu cuenta, esto sirve para: tener una copia en archivo, pasar tus datos a otra persona, o usar la app sin cuenta. Exporta aquí y en el otro dispositivo pulsa Importar.</p>
       </details>
+      <div class="chips" style="margin-top:12px">
+        <button class="chip ${soloSinVideo ? "on" : ""}" data-accion="f-sinvideo">${videoComprobado ? `Sin vídeo (${sinVideo.size})` : "Sin vídeo (comprobando…)"}</button>
+        <button class="chip ${soloOcultos ? "on" : ""}" data-accion="f-ocultos">Ocultos (${ocultos.size})</button>
+      </div>
+      ${soloSinVideo ? `<p class="hint">Sube a la carpeta <code>media/</code> de la web un vídeo con el nombre que pone en cada ejercicio y aparecerá solo. También puedes pegar su URL dentro del ejercicio.</p>` : ""}
       <input id="g-buscar" class="field" type="search" placeholder="Buscar por nombre…" value="${esc(busca)}" style="margin-top:12px" autocomplete="off" />
       <p class="lbl" style="margin-top:12px">Filtrar por tipo</p>
       <div class="chips" id="g-ftipo">${chipsTipo}</div>
@@ -179,7 +198,7 @@ export function montarGestor(ctx, nav) {
         musSel = new Set(e.musculos ?? []);
         const segTipo = TIPOS.map((t) => `<button data-tipo="${t}" class="chip ${t === tipoSel ? "on" : ""}">${TIPO_ETIQUETA[t]}</button>`).join("");
         const segZT = ZONAS_TRABAJO.map((z) => `<button data-zt="${z}" class="chip ${z === ztSel ? "on" : ""}">${ZONA_TRABAJO_ETIQUETA[z]}</button>`).join("");
-        const segMat = TODOS_MATERIALES.map((m) => `<button data-mat="${m}" class="chip ${matSel.has(m) ? "on" : ""}">${MATERIAL_ETIQUETA[m]}</button>`).join("");
+        const segMat = MATERIALES_UI.map((m) => `<button data-mat="${m.id}" class="chip ${materialUIActivo(m, [...matSel]) ? "on" : ""}">${m.nombre}</button>`).join("");
         raiz.innerHTML = `
       <button class="back" data-accion="volver-lista">← Todos los ejercicios</button>
       <h1 class="scr-title">${esc(e.nombre)}</h1>
@@ -210,6 +229,11 @@ export function montarGestor(ctx, nav) {
       <p class="hint" style="margin-top:6px">Marca lo que hace falta para este ejercicio. Al montar un entrenamiento con material disponible, se filtran los que requieran algo que no tengas.</p>
 
       <div id="g-goma-wrap">${htmlSelectorGoma(e)}</div>
+
+      <div class="frow" style="margin-top:14px">
+        <div><div class="nm">Ocultar</div><div class="hint">no saldrá al generar tus entrenamientos (no se borra)</div></div>
+        <button class="tgl ${ocultos.has(e.id) ? "on" : ""}" data-accion="toggle-oculto" aria-pressed="${ocultos.has(e.id)}"><i></i></button>
+      </div>
 
       <div class="frow" style="margin-top:14px">
         <div><div class="nm">Unilateral</div><div class="hint">se hace a los dos lados seguidos (saldrá dos veces)</div></div>
@@ -311,6 +335,11 @@ export function montarGestor(ctx, nav) {
             });
         }
         aviso("Guardado");
+        // Si le has puesto vídeo, deja de contar como "sin vídeo".
+        void tieneVideo(e).then((si) => { if (si)
+            sinVideo.delete(e.id);
+        else
+            sinVideo.add(e.id); });
         editandoId = null;
         render();
     }
@@ -378,6 +407,10 @@ export function montarGestor(ctx, nav) {
     async function alCambiar(ev) {
         const t = ev.target;
         if (t.id === "g-buscar") {
+            // Al salir del buscador (tocar un ejercicio) llega un "change" con el
+            // mismo texto: repintar ahí se comía el toque. Solo si cambió algo.
+            if (t.value === busca)
+                return;
             busca = t.value;
             refrescarLista();
             return;
@@ -444,12 +477,13 @@ export function montarGestor(ctx, nav) {
             return refrescarLista();
         }
         if (d["fmat"]) {
-            const m = d["fmat"];
-            if (filtroMateriales.has(m))
-                filtroMateriales.delete(m);
-            else
-                filtroMateriales.add(m);
-            boton.classList.toggle("on");
+            const mu = MATERIALES_UI.find((x) => x.id === d["fmat"]);
+            if (!mu)
+                return;
+            const nuevo = alternarMaterialUI(mu, [...filtroMateriales]);
+            filtroMateriales.clear();
+            nuevo.forEach((m) => filtroMateriales.add(m));
+            boton.classList.toggle("on", materialUIActivo(mu, nuevo));
             return refrescarLista();
         }
         if (d["tipo"]) {
@@ -463,12 +497,11 @@ export function montarGestor(ctx, nav) {
             return;
         }
         if (d["mat"]) {
-            const m = d["mat"];
-            if (matSel.has(m))
-                matSel.delete(m);
-            else
-                matSel.add(m);
-            boton.classList.toggle("on", matSel.has(m));
+            const mu = MATERIALES_UI.find((x) => x.id === d["mat"]);
+            if (!mu)
+                return;
+            matSel = new Set(alternarMaterialUI(mu, [...matSel]));
+            boton.classList.toggle("on", materialUIActivo(mu, [...matSel]));
             // El selector de goma aparece/desaparece según si ahora usa gomas.
             const wrap = raiz.querySelector("#g-goma-wrap");
             const e = items.find((x) => x.id === editandoId);
@@ -488,6 +521,32 @@ export function montarGestor(ctx, nav) {
         if (d["goma"] !== undefined) {
             gomaSel = d["goma"] || undefined;
             raiz.querySelectorAll("#g-goma [data-goma]").forEach((b) => b.classList.toggle("on", b === boton));
+            return;
+        }
+        if (d["accion"] === "f-sinvideo") {
+            soloSinVideo = !soloSinVideo;
+            if (soloSinVideo)
+                soloOcultos = false;
+            return pintarLista();
+        }
+        if (d["accion"] === "f-ocultos") {
+            soloOcultos = !soloOcultos;
+            if (soloOcultos)
+                soloSinVideo = false;
+            return pintarLista();
+        }
+        if (d["accion"] === "toggle-oculto" && editandoId) {
+            const id = editandoId;
+            const nuevo = new Set(ocultos);
+            if (nuevo.has(id))
+                nuevo.delete(id);
+            else
+                nuevo.add(id);
+            ocultos = nuevo;
+            fijarOcultos(nuevo);
+            boton.classList.toggle("on", nuevo.has(id));
+            boton.setAttribute("aria-pressed", String(nuevo.has(id)));
+            void guardarOcultosEnPerfil([...nuevo]);
             return;
         }
         if (d["accion"] === "toggle-unilat") {
@@ -519,10 +578,32 @@ export function montarGestor(ctx, nav) {
         if (d["accion"] === "eliminar")
             return eliminar();
     }
+    /** Los ocultos son personales: van al perfil (y de ahí a tu cuenta). */
+    async function guardarOcultosEnPerfil(ids) {
+        try {
+            const u = await ctx.app.repos.usuarios.obtenerActivo();
+            await ctx.app.repos.usuarios.guardar({ ...u, ocultos: ids });
+            void ctx.app.sync.sincronizar();
+        }
+        catch {
+            aviso("No se pudo guardar.");
+        }
+    }
+    /** Comprueba en segundo plano qué ejercicios no tienen vídeo. */
+    async function comprobarVideos() {
+        const resultados = await Promise.all(items.map(async (e) => [e.id, await tieneVideo(e)]));
+        for (const [id, si] of resultados)
+            if (!si)
+                sinVideo.add(id);
+        videoComprobado = true;
+        if (!editandoId)
+            pintarLista();
+    }
     raiz.addEventListener("click", alPulsar);
     raiz.addEventListener("change", (ev) => void alCambiar(ev));
     raiz.addEventListener("input", (ev) => void alCambiar(ev));
     render();
+    void comprobarVideos();
     return () => {
         raiz.removeEventListener("click", alPulsar);
         raiz.classList.remove("sin-nav");

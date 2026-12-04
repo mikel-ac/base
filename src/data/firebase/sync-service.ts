@@ -5,6 +5,7 @@ import type { SesionRepository } from "../../domain/repositories/sesion-reposito
 import type { UsuarioRepository } from "../../domain/repositories/usuario-repository.js";
 import type { PlanGuardadoRepository } from "../../domain/repositories/plan-guardado-repository.js";
 import { exportarTextos, importarTextos } from "../overrides.js";
+import { fijarOcultos } from "../ocultos.js";
 import { obtenerFirebase, type User } from "./firebase-sdk.js";
 
 /**
@@ -134,7 +135,9 @@ export class SyncService {
           materialPorDefecto: remoto.materialPorDefecto ?? local.materialPorDefecto,
           onboardingHecho: remoto.onboardingHecho ?? local.onboardingHecho,
           ...(remoto.habitual ? { habitual: remoto.habitual } : {}),
+          ...(Array.isArray(remoto.ocultos) ? { ocultos: remoto.ocultos } : {}),
         };
+        if (Array.isArray(remoto.ocultos)) fijarOcultos(remoto.ocultos);
         (fusion as Usuario & { actualizadoEn?: number }).actualizadoEn = remotoTs;
         await this.deps.usuarios.guardar(fusion, true);
         return;
@@ -149,6 +152,7 @@ export class SyncService {
       materialPorDefecto: local.materialPorDefecto,
       onboardingHecho: local.onboardingHecho,
       ...(local.habitual ? { habitual: local.habitual } : {}),
+      ...(local.ocultos ? { ocultos: local.ocultos } : {}),
       actualizadoEn: localTs,
     });
   }

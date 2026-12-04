@@ -18,6 +18,7 @@ import { montarDisenador } from "./vista-disenador.js";
 import type { PlanGuardado } from "../domain/entities/plan-guardado.js";
 import { observarUsuario } from "../data/firebase/firebase-auth.js";
 import { leerRegistroPendiente } from "./registro-pendiente.js";
+import { leerOcultos, fijarOcultos } from "../data/ocultos.js";
 
 /**
  * GESTOR DE PANTALLAS. La app es una sola página que cambia de "vista":
@@ -74,7 +75,10 @@ async function arrancar(): Promise<void> {
     const ctx: Ctx = {
       app,
       get catalogo(): Ejercicio[] {
-        return cargarCatalogo();
+        // Los ejercicios que has ocultado no salen al generar ni al buscar.
+        const ocultos = leerOcultos();
+        const todo = cargarCatalogo();
+        return ocultos.size === 0 ? todo : todo.filter((e) => !ocultos.has(e.id));
       },
       raiz,
     };
@@ -95,6 +99,12 @@ async function arrancar(): Promise<void> {
     // Si quedó una sesión terminada sin registrar (p. ej. la app se recargó
     // mientras anotabas), vuelve a la pantalla de registro con lo que hubiera,
     // en vez de perderlo e ir a Inicio.
+    // Copia local de los ocultos desde el perfil (por si llegaron de otro dispositivo).
+    try {
+      const u = await app.repos.usuarios.obtenerActivo();
+      if (Array.isArray(u.ocultos)) fijarOcultos(u.ocultos);
+    } catch { /* nada */ }
+
     const pendiente = leerRegistroPendiente();
     if (pendiente) nav.aRegistrar(pendiente.plan);
     else nav.aInicio();

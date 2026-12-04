@@ -15,6 +15,8 @@ export interface Usuario {
     creadoEn: number;
     /** Tu entrenamiento de siempre (el botón grande de Inicio). Se edita en Ajustes. */
     habitual?: EntrenoHabitual;
+    /** Ids de ejercicios que no quieres que salgan al generar (ocultos, no borrados). */
+    ocultos?: string[];
     /** Última modificación del perfil (para sincronizar: gana el más reciente). */
     actualizadoEn?: number;
 }
