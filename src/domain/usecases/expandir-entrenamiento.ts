@@ -5,6 +5,7 @@ import type { Resultado } from "../../core/resultado.js";
 import { fallo, ok } from "../../core/resultado.js";
 import { varianteParaNivel } from "./filtros.js";
 import { uuid } from "../../core/util.js";
+import type { Material, Zona } from "../entities/tipos.js";
 
 /**
  * EXPANSIÓN DE UN ENTRENAMIENTO FIJO A UN PlanSesion EJECUTABLE.
@@ -62,7 +63,10 @@ export function expandirEntrenamiento(
   fijo: EntrenamientoFijo,
   catalogo: Ejercicio[],
   nivel: number,
-  bajoImpacto: boolean
+  bajoImpacto: boolean,
+  /** Material y molestias de HOY: no filtran (los ejercicios ya están elegidos),
+   *  pero sirven para que "cambiar" en la lista previa ofrezca lo que tienes. */
+  hoy: { material?: Material[]; molestias?: Zona[] } = {}
 ): Resultado<ExpansionEntrenamiento> {
   const porId = new Map(catalogo.map((e) => [e.id, e]));
   const omitidos: string[] = [];
@@ -83,9 +87,9 @@ export function expandirEntrenamiento(
   const cfg: ConfigSesion = {
     nivel,
     focus: ["fuerza", "cardio", "movilidad"],
-    material: [],
+    material: [...(hoy.material ?? [])],
     bajoImpacto,
-    molestias: [],
+    molestias: [...(hoy.molestias ?? [])],
     calentamientoMin: calentamiento.length,
     durMin: durAprox,
     workSec: fijo.workSec,

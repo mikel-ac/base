@@ -97,20 +97,8 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
 
     raiz.innerHTML = `
       <button class="back" data-accion="volver">← Inicio</button>
-      <h1 class="scr-title">Montar a medida</h1>
-
-      <div>
-        <p class="lbl">Tipo de sesión</p>
-        <div class="seg">
-          <button data-modo-sesion="corrida" class="${!s.circuito ? "on" : ""}">Sesión corrida</button>
-          <button data-modo-sesion="circuito" class="${s.circuito ? "on" : ""}">Por series</button>
-        </div>
-        <p class="hint">${
-          s.circuito
-            ? "Una serie de ejercicios con lógica muscular, que repites varias veces."
-            : "Ejercicios encadenados, sin repetir series, repartidos por patrón."
-        }</p>
-      </div>
+      <h1 class="scr-title">Sesión corrida</h1>
+      <p class="hint" style="margin-top:-4px">Ejercicios encadenados, sin repetir series. Para entrenar por series, usa Inicio.</p>
 
       <div>
         <p class="lbl">Material</p>
@@ -118,41 +106,6 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
           ${MATERIALES_UI.map((m) => chip("material", m.id, m.nombre, materialUIActivo(m, s.material))).join("")}
         </div>
       </div>
-
-      ${s.circuito ? `
-        <p class="lbl">Grupos del día</p>
-        <div class="chips">${ENFOQUES_DIA.map((e) => `<button class="chip ${s.enfoqueId === e.id ? "on" : ""}" data-enfoque="${e.id}">${esc(e.nombre)}</button>`).join("")}</div>
-
-        <p class="lbl" style="margin-top:14px">Minutos por serie</p>
-        <div class="chips">${[8, 10, 12, 15, 20].map((m) => `<button class="chip ${s.minutosPorVuelta === m ? "on" : ""}" data-minvuelta="${m}">${m} min</button>`).join("")}</div>
-
-        <div class="stp" style="margin-top:14px">
-          <div><div class="nm">Series</div><div class="hint">veces que repites la serie</div></div>
-          <div class="stp-c">
-            <button data-accion="vueltas-menos" aria-label="Menos series">−</button>
-            <span class="v">${s.vueltas}</span>
-            <button data-accion="vueltas-mas" aria-label="Más series">+</button>
-          </div>
-        </div>
-
-        <p class="lbl" style="margin-top:14px">Descanso entre series</p>
-        <div class="chips">${[30, 45, 60, 90, 120].map((d) => `<button class="chip ${s.descansoVueltaSec === d ? "on" : ""}" data-descvuelta="${d}">${d}s</button>`).join("")}</div>
-
-        <p class="lbl" style="margin-top:14px">Dentro de la serie</p>
-        <div class="chips">
-          <button class="chip ${s.modoCircuito === "tiempo" ? "on" : ""}" data-modocirc="tiempo">Por tiempo</button>
-          <button class="chip ${s.modoCircuito === "repeticiones" ? "on" : ""}" data-modocirc="repeticiones">Por repeticiones</button>
-        </div>
-        ${s.modoCircuito === "repeticiones" ? `
-          <div class="stp" style="margin-top:10px">
-            <div><div class="nm">Repeticiones</div><div class="hint">avanzas tú con "Hecho"</div></div>
-            <div class="stp-c">
-              <button data-accion="reps-menos" aria-label="Menos repeticiones">−</button>
-              <span class="v">${s.repeticiones}</span>
-              <button data-accion="reps-mas" aria-label="Más repeticiones">+</button>
-            </div>
-          </div>` : ""}
-      ` : ""}
 
       ${!s.circuito ? `
       <div>
@@ -174,17 +127,6 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
         ${s.zonaTrabajo !== "todo" ? `<p class="hint">Sesión centrada en esa zona. En sesiones largas se repiten ejercicios.</p>` : ""}
       </div>
       ` : ""}
-
-      <div>
-        <p class="lbl">Nivel de hoy</p>
-        <div class="seg">
-          <button data-nivel="suave" class="${eleccionNivel === "suave" ? "on" : ""}">Suave</button>
-          <button data-nivel="perfil" class="${eleccionNivel === "perfil" ? "on" : ""}">Mi nivel (${u.nivel.toFixed(1)})</button>
-          <button data-nivel="fuerte" class="${eleccionNivel === "fuerte" ? "on" : ""}">Fuerte</button>
-        </div>
-        <p class="hint">Solo para hoy. Tu nivel guardado no cambia.</p>
-      </div>
-
 
       <div class="frow">
         <div>
@@ -240,7 +182,6 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
       }
 
       <button class="btn primary wide" data-accion="generar" style="margin-top:6px;">Generar sesión</button>
-      <button class="btn wide" data-accion="guardar-plan">Guardar plantilla</button>
     `;
 
     if (!animado) {
@@ -403,6 +344,8 @@ export function montarConfigurador(ctx: Ctx, nav: Nav): () => void {
       configurador.desdePerfil(usuario);
       perfilPrecargado = true;
     }
+    // Esta pantalla es solo para la sesión corrida: las series van por Inicio.
+    if (configurador.obtener().circuito) configurador.fijarCircuito({ circuito: false });
     pintar(configurador.obtener());
   }
 

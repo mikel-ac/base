@@ -27,7 +27,10 @@ function expandirBloque(lineas, porId, nivel, bajoImpacto, omitidos) {
  * Construye el plan a partir del entrenamiento fijo y el catálogo vivo.
  * `nivel` y `bajoImpacto` vienen del perfil ACTUAL del usuario.
  */
-export function expandirEntrenamiento(fijo, catalogo, nivel, bajoImpacto) {
+export function expandirEntrenamiento(fijo, catalogo, nivel, bajoImpacto, 
+/** Material y molestias de HOY: no filtran (los ejercicios ya están elegidos),
+ *  pero sirven para que "cambiar" en la lista previa ofrezca lo que tienes. */
+hoy = {}) {
     const porId = new Map(catalogo.map((e) => [e.id, e]));
     const omitidos = [];
     const calentamiento = expandirBloque(fijo.calentamiento, porId, nivel, bajoImpacto, omitidos);
@@ -42,9 +45,9 @@ export function expandirEntrenamiento(fijo, catalogo, nivel, bajoImpacto) {
     const cfg = {
         nivel,
         focus: ["fuerza", "cardio", "movilidad"],
-        material: [],
+        material: [...(hoy.material ?? [])],
         bajoImpacto,
-        molestias: [],
+        molestias: [...(hoy.molestias ?? [])],
         calentamientoMin: calentamiento.length,
         durMin: durAprox,
         workSec: fijo.workSec,

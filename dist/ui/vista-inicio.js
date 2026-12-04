@@ -121,7 +121,7 @@ export function montarInicio(ctx, nav) {
         ${ENFOQUES_DIA.filter((e) => e.id !== d.enfoqueId)
                 .map((e) => `<button class="otro-fila" data-enfoque="${e.id}"><span>${esc(e.nombre)}</span><span class="chev">›</span></button>`)
                 .join("")}
-        <button class="link" data-accion="montar" style="padding-left:0;margin-top:4px">Más opciones: sesión corrida, montar desde cero…</button>
+        <button class="link" data-accion="montar" style="padding-left:0;margin-top:4px">Sesión corrida (sin series)</button>
       </section>`
             : "";
         raiz.innerHTML = `

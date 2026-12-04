@@ -2,6 +2,7 @@ import type { PlanSesion } from "../entities/configuracion.js";
 import type { Ejercicio } from "../entities/ejercicio.js";
 import type { EntrenamientoFijo } from "../entities/entrenamiento-fijo.js";
 import type { Resultado } from "../../core/resultado.js";
+import type { Material, Zona } from "../entities/tipos.js";
 /**
  * EXPANSIÓN DE UN ENTRENAMIENTO FIJO A UN PlanSesion EJECUTABLE.
  *
@@ -25,7 +26,13 @@ export interface ExpansionEntrenamiento {
  * Construye el plan a partir del entrenamiento fijo y el catálogo vivo.
  * `nivel` y `bajoImpacto` vienen del perfil ACTUAL del usuario.
  */
-export declare function expandirEntrenamiento(fijo: EntrenamientoFijo, catalogo: Ejercicio[], nivel: number, bajoImpacto: boolean): Resultado<ExpansionEntrenamiento>;
+export declare function expandirEntrenamiento(fijo: EntrenamientoFijo, catalogo: Ejercicio[], nivel: number, bajoImpacto: boolean, 
+/** Material y molestias de HOY: no filtran (los ejercicios ya están elegidos),
+ *  pero sirven para que "cambiar" en la lista previa ofrezca lo que tienes. */
+hoy?: {
+    material?: Material[];
+    molestias?: Zona[];
+}): Resultado<ExpansionEntrenamiento>;
 /**
  * Lo contrario de expandir: convierte una sesión ya generada (y retocada en
  * la lista previa) en un entrenamiento guardable. Los ejercicios por lados,

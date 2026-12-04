@@ -11,6 +11,8 @@ import { confirmar } from "./dialogo.js";
 import type { Ctx, Nav } from "./main.js";
 import { htmlNav, manejarNav } from "./nav.js";
 import { mostrarDetallePlan } from "./panel-detalle.js";
+import { compartirPlan } from "./compartir-plan.js";
+import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
 
 /**
  * PANTALLA DE PLANES GUARDADOS (§4). Un plan guarda tu CONFIGURACIÓN
@@ -87,16 +89,18 @@ export function montarPlanes(ctx: Ctx, nav: Nav): () => void {
     const cuerpo =
       estado.planes.length === 0
         ? `<div class="vacio">
-             <p>No tienes planes guardados.</p>
-             <p class="hint">Crea un entrenamiento a medida con el botón de arriba, o guarda una configuración desde "Montar a medida".</p>
-             <button class="btn" data-accion="ir-configurador" style="margin-top: 12px;">Diseñar plantilla</button>
+             <p>Aún no tienes entrenamientos guardados.</p>
+             <p class="hint">Diséñalo con el botón de arriba, o guarda una lista que te guste desde la pantalla previa a empezar ("Guardar esta lista como plan").</p>
            </div>`
         : estado.planes
             .map((p) => {
               const fijo = esEntrenamientoFijo(p);
+              // Las plantillas antiguas (solo configuración) se pueden seguir
+              // usando y borrar; los entrenamientos se editan y se envían.
               const editar = fijo
-                ? `<button class="link" data-accion="editar" data-id="${esc(p.id)}" style="padding-left:0;">Editar</button>`
-                : `<button class="link" data-accion="ajustar" data-id="${esc(p.id)}" style="padding-left:0;">Ajustar</button>`;
+                ? `<button class="link" data-accion="editar" data-id="${esc(p.id)}" style="padding-left:0;">Editar</button>
+                   <button class="link" data-accion="enviar" data-id="${esc(p.id)}">Enviar</button>`
+                : `<span class="etq">plantilla antigua</span>`;
               return `
               <section class="plan">
                 <div class="pn">
@@ -114,10 +118,9 @@ export function montarPlanes(ctx: Ctx, nav: Nav): () => void {
 
     raiz.innerHTML = `
       <h1 class="scr-title">Planes</h1>
-      <button class="btn primary wide" data-accion="disenar">✎ Diseñar entrenamiento a medida</button>
+      <button class="btn primary wide" data-accion="disenar">✎ Diseñar un entrenamiento</button>
       <p class="lbl" style="margin-top:16px;">Guardados</p>
       ${cuerpo}
-      ${estado.planes.length > 0 ? `<p class="hint" style="text-align:center;">Los planes de configuración generan una sesión fresca cada vez; los "a medida" ejecutan los ejercicios que elegiste. Ambos usan tu nivel actual.</p>` : ""}
       ${htmlNav("planes")}
     `;
     if (!animado) {
@@ -144,7 +147,12 @@ export function montarPlanes(ctx: Ctx, nav: Nav): () => void {
       case "usar": {
         if (!plan) return;
         if (esEntrenamientoFijo(plan)) {
-          const res = expandirEntrenamiento(plan.fijo, catalogo, u.nivel, false);
+          // Catálogo completo (también los ocultos): un plan guardado es una
+          // elección explícita y debe salir como lo guardaste.
+          const res = expandirEntrenamiento(plan.fijo, cargarCatalogo(), u.nivel, false, {
+            material: u.materialPorDefecto,
+            molestias: u.molestiasPermanentes,
+          });
           if (!res.ok) {
             aviso(res.error);
             return;
@@ -165,11 +173,9 @@ export function montarPlanes(ctx: Ctx, nav: Nav): () => void {
         nav.aDisenador(plan);
         break;
       }
-      case "ajustar": {
-        if (!plan || !plan.cfg) return;
-        app.stores.configurador.desdeConfig(cfgParaUsar(plan.cfg, u));
-        app.stores.configurador.fijarNivelDia(null); // nivel: siempre el actual
-        nav.aConfigurador();
+      case "enviar": {
+        if (!plan || !esEntrenamientoFijo(plan)) return;
+        void compartirPlan(plan, u.nombre);
         break;
       }
       case "borrar": {

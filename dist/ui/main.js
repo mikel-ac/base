@@ -15,6 +15,7 @@ import { montarDisenador } from "./vista-disenador.js";
 import { observarUsuario } from "../data/firebase/firebase-auth.js";
 import { leerRegistroPendiente } from "./registro-pendiente.js";
 import { leerOcultos, fijarOcultos } from "../data/ocultos.js";
+import { importarDesdeEnlace } from "./compartir-plan.js";
 const raiz = document.getElementById("app");
 let limpiar = null;
 function cambiar(montar) {
@@ -65,6 +66,12 @@ async function arrancar() {
             nav.aRegistrar(pendiente.plan);
         else
             nav.aInicio();
+        // ¿Se abrió desde un enlace de entrenamiento compartido? Pregunta si
+        // guardarlo y, si sí, lleva a Planes.
+        void importarDesdeEnlace(app, cargarCatalogo()).then((guardado) => {
+            if (guardado)
+                nav.aPlanes();
+        });
         // Observador de sesión de Firebase: si ya había sesión (o el usuario entra
         // luego), el SyncService sincroniza. Es perezoso y no bloquea el arranque;
         // si Firebase no carga (sin conexión la 1ª vez, bloqueadores…), la app
