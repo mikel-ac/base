@@ -1,5 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0A0A0A"/>
-  <text x="32" y="34" font-family="Arial Black, sans-serif" font-weight="900" font-size="46"
-        fill="#CCFF00" text-anchor="middle" dominant-baseline="central">B</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E8501A"/>
+<path transform="translate(72.2,375.1) scale(0.4071,-0.4071)" d="M408 540Q515 540 573.0 470.5Q631 401 631 265Q631 128 573.0 58.0Q515 -12 408 -12Q298 -12 240 75L223 0H61V725H260V479Q317 540 408 540ZM258 280V247Q258 197 280.0 166.0Q302 135 346 135Q432 135 432 237V290Q432 393 346 393Q302 393 280.0 361.5Q258 330 258 280Z" fill="#FFFFFF"/>
+<circle cx="381.0" cy="346.0" r="34" fill="#141412"/></svg>
