@@ -1,14 +1,18 @@
 /* Service worker de Base.
-   Sube el número de APP_CACHE en cada despliegue (base-v26, base-v27…) para
-   forzar la actualización en el móvil.
+   Sube el número de APP_CACHE en cada despliegue (base-v40, base-v41…) y,
+   a la vez, VERSION_APP en src/ui/version.ts: es el número que se ve en
+   Ajustes para comprobar que el móvil tiene la última versión.
 
-   DOS cachés separadas:
-   - APP_CACHE (versionada): código, estilos, iconos. Se borra y regenera en
-     cada versión para que las actualizaciones lleguen limpias.
-   - MEDIA_CACHE (persistente): los vídeos/imágenes de ./media/. NO se borra
-     al actualizar la app: los vídeos no cambian con el código y volver a
-     bajar cientos de MB tras cada versión sería un despilfarro. */
-const APP_CACHE = "base-v39";
+   ESTRATEGIA (desde v40):
+   - Código, estilos e iconos: PRIMERO LA RED. Con conexión siempre llega la
+     última versión publicada; la copia guardada solo se usa sin conexión.
+     (Antes se servía primero la copia guardada y la nueva llegaba "a la
+     siguiente", a veces a medias: por eso costaba ver las actualizaciones.)
+     Además se pide revalidando (cache: "no-cache"), saltándose los 10 min de
+     caché del navegador que pone GitHub Pages.
+   - Vídeos e imágenes de ./media/: caché PERSISTENTE (MEDIA_CACHE), primero
+     la copia guardada. No cambian con el código y pesan mucho. */
+const APP_CACHE = "base-v40";
 const MEDIA_CACHE = "base-media";
 const CORE = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
@@ -17,7 +21,11 @@ const CORE = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(APP_CACHE)
+      .then((c) => Promise.all(CORE.map((u) => fetch(u, { cache: "no-cache" }).then((r) => r.ok && c.put(u, r)).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -34,37 +42,47 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
 
-  // Dejar pasar SIN tocar todo lo que no sea de nuestro propio origen:
-  // el SDK de Firebase (gstatic), Auth (Google) y Firestore deben ir directos
-  // a la red. Interceptarlos rompería el login y la sincronización.
+  // Todo lo que no sea de nuestro propio origen va directo a la red:
+  // el SDK de Firebase, Auth (Google) y Firestore. Interceptarlos rompería
+  // el login y la sincronización.
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Peticiones parciales (Range) de <video>: van directas a la red. La Cache
-  // API no admite respuestas 206 y contestarlas desde caché rompe el seek.
+  // Peticiones parciales (Range) de <video>: directas a la red. La Cache API
+  // no admite respuestas 206 y contestarlas desde caché rompe el seek.
   if (req.headers.has("range")) return;
 
   const esMedia = url.pathname.includes("/media/");
-  const cacheDestino = esMedia ? MEDIA_CACHE : APP_CACHE;
 
-  e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req)
-        .then((res) => {
-          // Solo se cachean respuestas completas y correctas (200).
-          if (res && res.status === 200) {
-            const cp = res.clone();
-            caches.open(cacheDestino).then((c) => c.put(req, cp)).catch(() => { /* sin hueco */ });
-          }
+  if (esMedia) {
+    // Medios: primero la copia guardada; si no está, red y se guarda.
+    e.respondWith(
+      caches.open(MEDIA_CACHE).then((c) =>
+        c.match(req).then((hit) => hit || fetch(req).then((res) => {
+          if (res && res.status === 200) c.put(req, res.clone()).catch(() => {});
           return res;
-        })
-        .catch(() => {
+        }))
+      )
+    );
+    return;
+  }
+
+  // Código: primero la red (revalidando), copia guardada solo sin conexión.
+  e.respondWith(
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        if (res && res.status === 200) {
+          const cp = res.clone();
+          caches.open(APP_CACHE).then((c) => c.put(req, cp)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req).then((hit) => {
           if (hit) return hit;
-          // Sin red y sin caché: para navegaciones, la cáscara de la app.
           if (req.mode === "navigate") return caches.match("./index.html");
           return Response.error();
-        });
-      return hit || net;
-    })
+        })
+      )
   );
 });

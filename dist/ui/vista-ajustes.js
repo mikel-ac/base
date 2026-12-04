@@ -9,6 +9,7 @@ import { guardarOverride, actualizarAnadido, esAnadido } from "../data/overrides
 import { inferirMusculos } from "../domain/usecases/inferir-musculos.js";
 import { confirmarResumen } from "./dialogo.js";
 import { htmlNav, manejarNav } from "./nav.js";
+import { VERSION_APP } from "./version.js";
 /**
  * PANTALLA DE AJUSTES / PERFIL (guía §7): nombre, objetivo semanal,
  * molestias permanentes y Apariencia (Sistema / Claro / Oscuro).
@@ -186,6 +187,7 @@ export function montarAjustes(ctx, nav) {
         <button class="btn wide" data-accion="colores-goma" style="margin-top:10px">Colores de goma</button>
         <p class="hint">Editar la lista de colores que puedes asignar a los ejercicios con gomas.</p>
       </div>
+      <p class="hint" style="text-align:center;margin-top:18px">Base · versión ${VERSION_APP}</p>
       ${htmlNav("ajustes")}
     `;
         if (!animado) {

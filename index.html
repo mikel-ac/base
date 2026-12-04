@@ -42,8 +42,27 @@
   <script type="module" src="./dist/ui/main.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
+      /* Actualizaciones: se busca versión nueva al abrir la app y cada vez que
+         vuelve a primer plano (una app instalada puede pasar días sin
+         recargarse). Cuando entra un service worker nuevo, la página se
+         recarga UNA vez para usar ya el código nuevo (no en la primera
+         instalación, ni en mitad de un entrenamiento). */
+      var habiaControlador = !!navigator.serviceWorker.controller;
+      var recargado = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!habiaControlador || recargado) return;
+        var enSesion = false;
+        try { enSesion = !!localStorage.getItem("base.sesion_activa") && !!document.querySelector(".runner"); } catch (e) {}
+        if (enSesion) return;
+        recargado = true;
+        location.reload();
+      });
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js").catch(function () {});
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") reg.update().catch(function () {});
+          });
+        }).catch(function () {});
       });
     }
   </script>
