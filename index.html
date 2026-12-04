@@ -6,26 +6,24 @@
   <title>Base</title>
   <script>
     /* Aplicar el tema guardado ANTES de pintar nada, para que no parpadee.
-       Este diseño (Raw Underground) nace oscuro: si no hay preferencia
-       guardada, se usa oscuro por defecto aunque el sistema vaya en claro.
-       El usuario puede forzar claro desde Ajustes. */
+       Tema editorial: claro u oscuro según Ajustes; sin preferencia, sigue
+       el modo del móvil. */
     (function () {
       try {
         var t = localStorage.getItem("base-tema");
         if (t === "claro") document.documentElement.setAttribute("data-theme", "light");
-        else document.documentElement.setAttribute("data-theme", "dark");
-      } catch (e) {
-        document.documentElement.setAttribute("data-theme", "dark");
-      }
+        else if (t === "oscuro") document.documentElement.setAttribute("data-theme", "dark");
+        /* sin preferencia: sigue el modo del móvil (el CSS lo resuelve) */
+      } catch (e) { /* nada */ }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <meta name="description" content="Base — entrenamiento en casa, sencillo y a tu ritmo." />
-  <meta name="theme-color" content="#DEDDD5" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F2EC" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />

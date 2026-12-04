@@ -27,7 +27,7 @@ export function fijarTema(tema: Tema): void {
 
 export function aplicarTema(tema: Tema): void {
   const raiz = document.documentElement;
-  // Raw Underground nace oscuro: "sistema" (sin preferencia) = oscuro, no el
-  // tema del SO. Solo "claro" fuerza la variante hormigón.
-  raiz.setAttribute("data-theme", tema === "claro" ? "light" : "dark");
+  // "Sistema" no fija atributo: el CSS sigue el modo claro/oscuro del móvil.
+  if (tema === "sistema") raiz.removeAttribute("data-theme");
+  else raiz.setAttribute("data-theme", tema === "claro" ? "light" : "dark");
 }
