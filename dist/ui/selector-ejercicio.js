@@ -2,8 +2,8 @@ import { ZONA_TRABAJO_ETIQUETA, MATERIALES_UI, materialUIActivo } from "../domai
 import { materialOk } from "../domain/usecases/filtros.js";
 import { zonaTrabajoDe } from "../data/overrides.js";
 import { esc, protegerDeArrastre } from "./comunes.js";
+import { mostrarDetalleEjercicio } from "./detalle-ejercicio.js";
 const POR_PAGINA = 3;
-const MAX_BUSQUEDA = 12;
 export function abrirSelectorEjercicio(op, alElegir) {
     let pestana = op.pestanas ? "misma" : "buscar";
     let pagina = 0;
@@ -21,18 +21,20 @@ export function abrirSelectorEjercicio(op, alElegir) {
     function tarjeta(s, i) {
         const zona = ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(s.ejercicio)];
         const lados = s.ejercicio.porLados ? " · 2 lados" : "";
+        // Tocar el nombre = ver el ejercicio (vídeo y explicación).
+        // El botón de la derecha = elegirlo. Separados para no asignar sin querer.
         return `
-      <button class="sust-cand" data-elegir="${i}">
-        <span class="sust-cand-main">
+      <div class="sel-fila">
+        <button class="sel-ver" data-ver="${i}" aria-label="Ver ${esc(s.ejercicio.nombre)}">
           <span class="sust-cand-n">${esc(s.ejercicio.nombre)}</span>
-          <span class="sust-cand-s">${esc(zona)}${esc(lados)}<span class="sel-aviso">${esc(aviso(s))}</span></span>
-        </span>
-        <span class="sel-accion">${esc(op.textoAccion)}</span>
-      </button>`;
+          <span class="sust-cand-s">${esc(zona)}${esc(lados)}<span class="sel-aviso">${esc(aviso(s))}</span> · <span class="sel-vertxt">ver</span></span>
+        </button>
+        <button class="sel-elegir" data-elegir="${i}">${esc(op.textoAccion)}</button>
+      </div>`;
     }
     function calcular() {
         if (pestana === "buscar") {
-            return { lista: op.buscar(texto).slice(0, MAX_BUSQUEDA), hayMas: false };
+            return { lista: op.buscar(texto), hayMas: false };
         }
         const todos = op.pestanas ? op.pestanas[pestana] : [];
         if (todos.length === 0)
@@ -108,6 +110,13 @@ export function abrirSelectorEjercicio(op, alElegir) {
             const cont = velo.querySelector(".sel-resultados");
             if (cont)
                 cont.innerHTML = htmlResultados();
+            return;
+        }
+        const ver = objetivo.closest("[data-ver]");
+        if (ver) {
+            const s = visibles[Number(ver.dataset["ver"])];
+            if (s)
+                mostrarDetalleEjercicio({ ejercicio: s.ejercicio, variante: s.variante });
             return;
         }
         const elegir = objetivo.closest("[data-elegir]");

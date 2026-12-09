@@ -7,6 +7,60 @@ import { confirmar, pedirTexto } from "./dialogo.js";
 import { planAFijo } from "../domain/usecases/expandir-entrenamiento.js";
 import { mostrarDetalleEjercicio, tieneVideo, precargarVideos } from "./detalle-ejercicio.js";
 import { abrirSelectorEjercicio } from "./selector-ejercicio.js";
+import { ejerciciosPorVuelta, generarPlanSeries } from "../domain/usecases/generar-circuito.js";
+import { materialOk } from "../domain/usecases/filtros.js";
+/**
+ * BORRADOR DE LA LISTA PREVIA: mientras la ajustas se guarda en el móvil.
+ * Si recargas o se cierra la app, al volver se ofrece seguir con ella.
+ * Se borra al empezar el entrenamiento o al descartar la lista.
+ */
+const CLAVE_BORRADOR = "base.lista_previa";
+function guardarBorrador(b) {
+    try {
+        localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(b));
+    }
+    catch { /* sin espacio: no pasa nada */ }
+}
+function borrarBorrador() {
+    try {
+        localStorage.removeItem(CLAVE_BORRADOR);
+    }
+    catch { /* nada */ }
+}
+/** Borrador pendiente (de menos de 2 días), o null. */
+export function leerBorradorLista() {
+    try {
+        const b = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) ?? "null");
+        if (!b?.plan?.principal || Date.now() - (b.ts ?? 0) > 2 * 86400000)
+            return null;
+        return b;
+    }
+    catch {
+        return null;
+    }
+}
+export { borrarBorrador as descartarBorradorLista };
+/**
+ * Vuelve a abrir la lista que estabas ajustando. Los ejercicios se toman del
+ * catálogo actual (por si cambiaron); los que ya no existan se quedan como estaban.
+ */
+export function reabrirBorradorLista(catalogo, b, alEmpezar, guardarComoPlan) {
+    const porId = new Map(catalogo.map((e) => [e.id, e]));
+    const fresco = (a) => ({ ...a, ejercicio: porId.get(a.ejercicio.id) ?? a.ejercicio });
+    const plan = { ...b.plan, calentamiento: b.plan.calentamiento.map(fresco), principal: b.plan.principal.map(fresco) };
+    const c = plan.circuito;
+    const regen = b.regen === "no" ? null
+        : b.regen === "series" && c
+            ? () => generarPlanSeries(catalogo, {
+                ...plan.cfg,
+                minutosPorVuelta: c.minutosPorVuelta ?? Math.round(plan.cfg.durMin / Math.max(1, c.vueltas)),
+                vueltas: c.vueltas,
+                descansoVueltaSec: c.descansoVueltaSec,
+                ...(c.enfoqueId ? { enfoqueId: c.enfoqueId } : {}),
+            }, { modo: c.modo, ...(c.repeticiones ? { repeticiones: c.repeticiones } : {}) }, Math.random)
+            : undefined;
+    mostrarDetallePlan(catalogo, plan, b.titulo, alEmpezar, regen, b.conGuardar ? guardarComoPlan : undefined);
+}
 /**
  * LISTA PREVIA de una sesión generada (antes de empezar). Aquí se ajusta:
  *   - tocar el nombre → ficha del ejercicio con su vídeo,
@@ -110,7 +164,13 @@ guardarComoPlan) {
         <h3>${c ? `La serie · se repite ${c.vueltas} ${c.vueltas === 1 ? "vez" : "veces"}` : `Entrenamiento (${plan.principal.length})`}</h3>
         <ol class="lista-ej">${filas("principal")}</ol>
         <button class="btn wide anadir-ej" data-accion="anadir">+ Añadir un ejercicio</button>
-        ${pistaDuracion()}
+        ${(() => {
+            const objetivo = objetivoSerie();
+            const faltan = objetivo - plan.principal.length;
+            return faltan > 0
+                ? `<div class="faltan"><span>${faltan === 1 ? "Falta 1 ejercicio" : `Faltan ${faltan} ejercicios`} para completar la serie de ${plan.circuito?.minutosPorVuelta} min.</span><button class="link" data-accion="rellenar">Completar</button></div>`
+                : pistaDuracion();
+        })()}
         ${guardarComoPlan ? `<button class="link guardar-plan" data-accion="guardar-plan">Guardar esta lista como plan</button>` : ""}
         <div class="row">
           ${regenerar === null ? "" : `<button class="btn" data-accion="regenerar">Otra lista</button>`}
@@ -119,6 +179,37 @@ guardarComoPlan) {
       </div>`;
         flash = null;
         marcarSinVideo();
+        guardarBorrador({
+            plan,
+            titulo,
+            regen: regenerar === null ? "no" : plan.circuito ? "series" : "corrida",
+            conGuardar: !!guardarComoPlan,
+            ts: Date.now(),
+        });
+    }
+    /** Ejercicios que debería tener la serie según sus minutos (0 = no aplica). */
+    function objetivoSerie() {
+        const c = plan.circuito;
+        if (!c || c.modo === "repeticiones" || !c.minutosPorVuelta)
+            return 0;
+        return ejerciciosPorVuelta(c.minutosPorVuelta, plan.cfg.workSec, plan.cfg.restSec);
+    }
+    /** Completa la serie con ejercicios que tengas material para hacer y no estén ya. */
+    function rellenar() {
+        const objetivo = objetivoSerie();
+        const ctx = contexto();
+        const usados = new Set(plan.principal.map((a) => a.ejercicio.id));
+        const opciones = buscarEjercicios("", ctx, "principal")
+            .filter((s) => !usados.has(s.ejercicio.id) && !s.ejercicio.porLados && materialOk(s.ejercicio, plan.cfg.material) && s.ejercicio.tipo !== "movilidad")
+            .sort(() => Math.random() - 0.5);
+        const l = [...plan.principal];
+        for (const s of opciones) {
+            if (l.length >= objetivo)
+                break;
+            l.push({ ejercicio: s.ejercicio, variante: s.variante });
+        }
+        plan = { ...plan, principal: l };
+        render();
     }
     /** Marca "sin vídeo" en las filas cuyo ejercicio no tiene vídeo (en segundo plano). */
     function marcarSinVideo() {
@@ -203,8 +294,10 @@ guardarComoPlan) {
             cancelar: "Seguir revisando",
             peligro: true,
         }).then((ok) => {
-            if (ok)
+            if (ok) {
+                borrarBorrador();
                 velo.remove();
+            }
         });
     }
     velo.addEventListener("click", (ev) => {
@@ -239,6 +332,8 @@ guardarComoPlan) {
             return pedirCierre();
         if (accion === "anadir")
             return anadir();
+        if (accion === "rellenar")
+            return rellenar();
         if (accion === "guardar-plan" && guardarComoPlan) {
             void pedirTexto({
                 titulo: "Guardar como plan",
@@ -279,6 +374,7 @@ guardarComoPlan) {
             return;
         }
         if (accion === "empezar") {
+            borrarBorrador();
             velo.remove();
             alEmpezar(plan);
         }

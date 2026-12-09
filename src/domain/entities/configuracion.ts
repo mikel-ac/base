@@ -60,6 +60,10 @@ export interface DatosCircuito {
   modo: "tiempo" | "repeticiones";
   /** Repeticiones por ejercicio (solo en modo repeticiones). */
   repeticiones?: number;
+  /** Zona del día (cuerpo entero, pierna y glúteo…), para poder regenerar igual. */
+  enfoqueId?: string;
+  /** Minutos de cada serie, para poder regenerar igual y avisar si faltan ejercicios. */
+  minutosPorVuelta?: number;
 }
 
 export interface PlanSesion {

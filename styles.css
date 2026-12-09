@@ -1126,3 +1126,12 @@ body { font-family: var(--fb); font-size: 15px; letter-spacing: 0; }
 .zona-tag { background: transparent !important; color: var(--soft) !important; border: 0 !important; padding: 0 !important; font-size: 13px; font-weight: 500; margin-top: 6px; }
 .semana-mini .dots i { width: 18px; height: 4px; border: 0; border-radius: 2px; }
 .card.habitual .lbl ~ .lbl { color: var(--soft); }
+
+/* Selector: ver (nombre) y elegir (botón) por separado */
+.sel-fila { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.sel-ver { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; padding: 12px 0; text-align: left; color: var(--ink); font-family: var(--fb); cursor: pointer; }
+.sel-vertxt { text-decoration: underline; }
+.sel-elegir { flex: none; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font-family: var(--fb); font-size: 14px; font-weight: 700; cursor: pointer; }
+.sel-panel { overscroll-behavior: contain; }
+.faltan { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--ink); font-size: 13px; margin: 4px 0; }
+.faltan .link { flex: none; font-weight: 800; color: var(--accent-ink); }

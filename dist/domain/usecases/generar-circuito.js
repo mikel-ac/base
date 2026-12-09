@@ -184,15 +184,30 @@ export function generarPlanSeries(catalogo, cfg, opciones, rng) {
     const res = generarCircuito(catalogo, { ...cfg, durMin: cfg.minutosPorVuelta * cfg.vueltas }, rng);
     if (!res.ok)
         return res;
+    // Red de seguridad: la serie SIEMPRE trae los ejercicios que caben en sus
+    // minutos. Si por lo que sea faltara alguno, se completa repitiendo.
+    const objetivo = ejerciciosPorVuelta(cfg.minutosPorVuelta, cfg.workSec, cfg.restSec);
+    const principal = [...res.valor.principal];
+    const simples = res.valor.principal.filter((a) => !a.ejercicio.porLados);
+    for (let i = 0; principal.length < objetivo && simples.length > 0; i++) {
+        const cand = simples[i % simples.length];
+        if (principal[principal.length - 1]?.ejercicio.id === cand.ejercicio.id && simples.length > 1)
+            continue;
+        principal.push(cand);
+        if (i > objetivo * 4)
+            break;
+    }
     return ok({
         cfg: res.valor.cfg,
         calentamiento: res.valor.calentamiento,
-        principal: res.valor.principal,
+        principal,
         circuito: {
             vueltas: cfg.vueltas,
             descansoVueltaSec: cfg.descansoVueltaSec,
             modo: opciones.modo,
             ...(opciones.modo === "repeticiones" ? { repeticiones: opciones.repeticiones ?? 12 } : {}),
+            ...(cfg.enfoqueId ? { enfoqueId: cfg.enfoqueId } : {}),
+            minutosPorVuelta: cfg.minutosPorVuelta,
         },
     });
 }

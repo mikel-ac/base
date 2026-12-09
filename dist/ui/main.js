@@ -15,6 +15,8 @@ import { observarUsuario } from "../data/firebase/firebase-auth.js";
 import { leerRegistroPendiente } from "./registro-pendiente.js";
 import { leerOcultos, fijarOcultos } from "../data/ocultos.js";
 import { importarDesdeEnlace } from "./compartir-plan.js";
+import { leerBorradorLista, reabrirBorradorLista, descartarBorradorLista } from "./panel-detalle.js";
+import { confirmar } from "./dialogo.js";
 const raiz = document.getElementById("app");
 let limpiar = null;
 function cambiar(montar) {
@@ -67,8 +69,29 @@ async function arrancar() {
         // ¿Se abrió desde un enlace de entrenamiento compartido? Pregunta si
         // guardarlo y, si sí, lleva a Planes.
         void importarDesdeEnlace(app, cargarCatalogo()).then((guardado) => {
-            if (guardado)
+            if (guardado) {
                 nav.aPlanes();
+                return;
+            }
+            // ¿Había una lista previa a medio ajustar (recarga, app cerrada…)?
+            const borrador = leerBorradorLista();
+            if (!borrador || pendiente)
+                return;
+            void confirmar({
+                titulo: "¿Sigues con tu lista?",
+                texto: `Estabas preparando "${borrador.titulo}". Puedes seguir donde lo dejaste.`,
+                aceptar: "Seguir con ella",
+                cancelar: "Descartar",
+            }).then((ok) => {
+                if (!ok) {
+                    descartarBorradorLista();
+                    return;
+                }
+                reabrirBorradorLista(ctx.catalogo, borrador, (p) => nav.aSesion(p), async (nombre, fijo) => {
+                    const u = await app.repos.usuarios.obtenerActivo();
+                    await app.stores.planes.guardarFijo(u.id, nombre, fijo);
+                });
+            });
         });
         // Observador de sesión de Firebase: si ya había sesión (o el usuario entra
         // luego), el SyncService sincroniza. Es perezoso y no bloquea el arranque;
