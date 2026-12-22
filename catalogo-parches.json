@@ -1,0 +1,834 @@
+{
+ "parches": [
+  {
+   "id": "2026-12-22-revision",
+   "cambios": {
+    "plancha_lateral": {
+     "claves": [
+      "Cuerpo en línea, cadera arriba",
+      "Apoya bien el antebrazo, hombro estable",
+      "Mira al frente, cuello relajado"
+     ]
+    },
+    "zancadas": {
+     "claves": [
+      "Tronco erguido, paso amplio",
+      "Baja la rodilla de atrás hacia el suelo",
+      "Rodilla de delante alineada con el pie"
+     ]
+    },
+    "sentadilla_isometrica": {
+     "claves": [
+      "Sentadilla completa con la espalda recta",
+      "Al subir, eleva una rodilla a la altura de la cadera",
+      "Alterna la rodilla en cada repetición"
+     ],
+     "consejo": "Sube con impulso y controla el equilibrio al levantar la rodilla.",
+     "musculos": [
+      "cuadriceps",
+      "gluteo",
+      "abdomen"
+     ]
+    },
+    "pike_pushup": {
+     "claves": [
+      "Flexión completa con el cuerpo recto",
+      "Empuja la cadera arriba y atrás hasta la V invertida",
+      "Talones hacia el suelo y vuelve a plancha con control"
+     ],
+     "consejo": "Une el empuje de la flexión con la movilidad de hombros y espalda.",
+     "musculos": [
+      "pecho",
+      "triceps",
+      "hombro"
+     ]
+    },
+    "user_mr7n0dif1js": {
+     "materiales": [
+      "esterilla"
+     ],
+     "claves": [
+      "Hombros despegados del suelo todo el rato",
+      "Inclina el tronco de lado hasta tocar el tobillo",
+      "Lumbar apoyada, cuello relajado"
+     ],
+     "evita": "Tirar del cuello o apoyar los hombros entre repeticiones."
+    },
+    "user_mr7n1spz75o": {
+     "materiales": [
+      "esterilla"
+     ],
+     "claves": [
+      "Sentado, tronco inclinado atrás y manos junto a la cadera",
+      "Recoge las rodillas al pecho y estira sin tocar el suelo",
+      "Abdomen firme todo el movimiento"
+     ],
+     "evita": "Arquear la lumbar al estirar: si pasa, no bajes tanto las piernas."
+    },
+    "user_mr7nklc55et": {
+     "nombre": "Jalón tumbado (W-Y)",
+     "zonaTrabajo": "tren_superior",
+     "patron": "tiron",
+     "musculos": [
+      "espalda",
+      "hombro",
+      "lumbar"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "claves": [
+      "Boca abajo, brazos al frente y pecho algo despegado",
+      "Tira de los codos hacia las costillas formando una W",
+      "Junta los omóplatos y vuelve a estirar en Y sin apoyar"
+     ],
+     "evita": "Subir el pecho arqueando la lumbar: frente cerca del suelo.",
+     "consejo": "Espalda sin material: imita el jalón del gimnasio."
+    },
+    "user_mr80jpzf3rh": {
+     "materiales": [
+      "esterilla"
+     ],
+     "claves": [
+      "Sentado, tronco atrás y manos junto a la cadera",
+      "Estira una pierna mientras recoges la otra, alternando",
+      "Pies sin tocar el suelo"
+     ],
+     "evita": "Hundir los hombros: pecho abierto, cuello largo."
+    },
+    "user_mr80ur847dg": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/calentar-hombro-muneca.mp4",
+     "materiales": [
+      "esterilla"
+     ],
+     "claves": [
+      "A cuatro patas, manos bajo los hombros",
+      "Balancea y gira suave sobre las muñecas",
+      "Recorrido cómodo, sin dolor"
+     ],
+     "evita": "Cargar todo el peso de golpe sobre las muñecas frías."
+    },
+    "user_mr80wnqy30v": {
+     "claves": [
+      "De pie, baja las manos al suelo",
+      "Camina con las manos hasta plancha y haz una flexión",
+      "Vuelve caminando con las manos y sube"
+     ],
+     "evita": "Dejar caer la cadera en la plancha."
+    },
+    "user_mr80y58d3ja": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/estiramiento-dorsal-espalda.mp4",
+     "materiales": [
+      "esterilla"
+     ],
+     "musculos": [
+      "espalda"
+     ],
+     "claves": [
+      "Rodillas en la esterilla, glúteo hacia los talones",
+      "Brazos estirados al frente, llévalos a un lado",
+      "Respira hondo y nota el costado"
+     ],
+     "evita": "Despegar la cadera de los talones."
+    },
+    "user_mr8143q621n": {
+     "nombre": "Flexiones abiertas",
+     "claves": [
+      "Manos más abiertas que los hombros",
+      "Cuerpo recto de cabeza a talones",
+      "Apoya rodillas si te cuesta demasiado"
+     ],
+     "evita": "Abrir tanto que se cargue el hombro."
+    },
+    "user_mr815wcg57w": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/estiramiento-cadera.mp4",
+     "materiales": [
+      "esterilla"
+     ],
+     "porLados": true,
+     "claves": [
+      "Piernas a 90°: una delante y otra detrás",
+      "Inclínate desde la cadera con la espalda larga",
+      "Relaja en cada exhalación"
+     ],
+     "evita": "Forzar la rodilla: si molesta, abre menos el ángulo."
+    },
+    "user_mr817zqdpf": {
+     "zonaTrabajo": "tren_superior",
+     "patron": "empuje",
+     "musculos": [
+      "hombro",
+      "pecho"
+     ],
+     "claves": [
+      "Plancha alta, brazos rectos todo el rato",
+      "Deja bajar el pecho juntando los omóplatos",
+      "Empuja el suelo separándolos"
+     ],
+     "evita": "Doblar los codos: solo se mueven los hombros."
+    },
+    "user_mrlxxq2h6tk": {
+     "nombre": "Abd - bicicleta",
+     "claves": [
+      "Lumbar pegada al suelo, manos junto a la cabeza",
+      "Lleva el codo a la rodilla contraria girando el tronco",
+      "Estira la otra pierna sin tocar el suelo"
+     ],
+     "evita": "Tirar de la cabeza con las manos."
+    },
+    "user_mrlxzadv2mo": {
+     "materiales": [],
+     "musculos": [
+      "abdomen",
+      "cuadriceps"
+     ],
+     "claves": [
+      "De pie, manos junto a la cabeza",
+      "Sube la rodilla hacia el codo contrario",
+      "Alterna con ritmo constante"
+     ],
+     "evita": "Encorvarte para llegar: sube más la rodilla."
+    },
+    "user_mrly00vx2bk": {
+     "materiales": [],
+     "musculos": [
+      "hombro",
+      "espalda"
+     ],
+     "claves": [
+      "De pie, brazos arriba",
+      "Baja los codos atrás juntando los omóplatos",
+      "Movimiento fluido, respiración suelta"
+     ],
+     "evita": "Arquear la lumbar al subir los brazos."
+    },
+    "user_mrly13uu1sc": {
+     "claves": [
+      "A cuatro patas, rodillas bajo la cadera",
+      "Lleva la cadera atrás y adelante sin forzar",
+      "Espalda larga, movimiento lento"
+     ],
+     "evita": "Hundir la lumbar."
+    },
+    "user_mrly1qh2655": {
+     "porLados": true,
+     "claves": [
+      "Rodilla de atrás apoyada, pie de delante plantado",
+      "Lleva la cadera adelante sin arquear",
+      "Glúteo de la pierna de atrás apretado"
+     ],
+     "evita": "Que la rodilla de delante se vaya hacia dentro."
+    },
+    "user_mrly42ozqy": {
+     "musculos": [
+      "abdomen",
+      "hombro"
+     ],
+     "claves": [
+      "Plancha alta, hombros sobre las manos",
+      "Rodillas al pecho rápido, alternando",
+      "Cadera baja y estable"
+     ],
+     "evita": "Subir la cadera para ir más rápido."
+    },
+    "user_mrly4x3u27n": {
+     "musculos": [
+      "hombro"
+     ],
+     "claves": [
+      "Agarra la goma (o un palo) con las manos muy abiertas",
+      "Pasa los brazos rectos por encima de la cabeza",
+      "Cuanto más abiertas las manos, más fácil"
+     ],
+     "evita": "Forzar el hombro o arquear la lumbar para pasar."
+    },
+    "user_mrly6vq1er": {
+     "nombre": "Estiramiento aductor (cossack)",
+     "musculos": [
+      "aductores"
+     ],
+     "claves": [
+      "Piernas muy abiertas, puntas algo hacia fuera",
+      "Baja hacia un lado con la otra pierna estirada",
+      "Talón apoyado y pecho arriba"
+     ],
+     "evita": "Levantar el talón de la pierna que flexiona."
+    },
+    "user_mrly7o984ru": {
+     "claves": [
+      "Pies a la anchura de hombros, talones en el suelo",
+      "Baja a sentadilla profunda y aguanta",
+      "Empuja las rodillas hacia fuera con los codos"
+     ],
+     "evita": "Redondear mucho la espalda: pecho arriba."
+    },
+    "user_mrly8ke465b": {
+     "porLados": true,
+     "musculos": [
+      "isquios"
+     ],
+     "claves": [
+      "Sentado, sujeta la pierna por detrás de la rodilla",
+      "Estírala hacia arriba sin redondear la espalda",
+      "Aguanta y cambia de pierna"
+     ],
+     "evita": "Tirar con rebotes."
+    },
+    "user_mrly9rwf471": {
+     "claves": [
+      "Sentado, manos detrás y pies separados",
+      "Deja caer las rodillas a un lado y luego al otro",
+      "Lento, desde la cadera"
+     ],
+     "evita": "Forzar la rodilla en el giro."
+    },
+    "user_mrlyal3w6i9": {
+     "porLados": true,
+     "musculos": [
+      "pecho"
+     ],
+     "claves": [
+      "Tumbado de lado, rodillas flexionadas",
+      "Abre el brazo de arriba hacia el otro lado",
+      "Sigue la mano con la mirada y respira"
+     ],
+     "evita": "Despegar las rodillas del suelo al girar."
+    },
+    "user_mrlyb7396fj": {
+     "porLados": true,
+     "claves": [
+      "Zancada larga con manos en el suelo",
+      "Gira y sube el brazo del lado de la pierna adelantada",
+      "Cadera baja, pierna de atrás estirada"
+     ],
+     "evita": "Que la rodilla de delante se vaya hacia dentro."
+    },
+    "user_mrlybo3v6lx": {
+     "nombre": "Estiramiento thread the needle",
+     "claves": [
+      "A cuatro patas, abre un brazo hacia el techo",
+      "Pásalo por debajo del otro hasta apoyar el hombro",
+      "Sigue la mano con la mirada"
+     ],
+     "evita": "Mover la cadera: el giro sale de la espalda alta."
+    },
+    "user_mrlye4iwzm": {
+     "musculos": [
+      "pecho",
+      "triceps",
+      "abdomen"
+     ],
+     "claves": [
+      "Flexión completa con el cuerpo recto",
+      "Arriba, dos escaladores",
+      "Cadera estable todo el rato"
+     ],
+     "evita": "Dejar caer la cadera en la flexión."
+    },
+    "user_mrlyfsp86yl": {
+     "materiales": [],
+     "claves": [
+      "Flexión completa con el cuerpo recto",
+      "Arriba, toca el hombro contrario",
+      "Pies separados para no balancear la cadera"
+     ],
+     "evita": "Girar la cadera al tocar el hombro."
+    },
+    "user_mrlygt3m4lj": {
+     "musculos": [
+      "hombro",
+      "abdomen"
+     ],
+     "claves": [
+      "Cadera alta en V invertida",
+      "Desplázate de lado moviendo manos y pies",
+      "Hombros firmes sobre las manos"
+     ],
+     "evita": "Hundir la cabeza entre los hombros."
+    },
+    "user_mrlyhwqw6rk": {
+     "zonaTrabajo": "core",
+     "musculos": [
+      "abdomen",
+      "hombro"
+     ],
+     "claves": [
+      "Plancha alta, lleva el cuerpo atrás hacia los talones",
+      "Vuelve adelante y haz un escalador con cada pierna",
+      "Abdomen firme"
+     ],
+     "evita": "Hundir la lumbar al volver."
+    },
+    "user_mrlyirb37gm": {
+     "musculos": [
+      "gluteo",
+      "isquios",
+      "lumbar",
+      "hombro"
+     ],
+     "claves": [
+      "Sentado, manos detrás con los dedos hacia los pies",
+      "Sube la cadera hasta alinear hombros, cadera y talones",
+      "Aprieta el glúteo y aguanta"
+     ],
+     "evita": "Dejar caer la cabeza atrás."
+    },
+    "user_mrlyko0i2wm": {
+     "materiales": [],
+     "porLados": true,
+     "musculos": [
+      "abdomen"
+     ],
+     "claves": [
+      "De pie, mano detrás de la cabeza",
+      "Sube la rodilla por fuera hacia el codo del mismo lado",
+      "Inclina el tronco de lado, no adelante"
+     ],
+     "evita": "Perder el equilibrio por ir rápido."
+    },
+    "user_mrlylbw44gt": {
+     "materiales": [],
+     "claves": [
+      "Pies muy abiertos, puntas hacia fuera",
+      "Rodillas en la dirección de los pies",
+      "Baja recto, pecho arriba"
+     ],
+     "evita": "Que las rodillas se cierren hacia dentro."
+    },
+    "user_mrlym83j176": {
+     "materiales": [],
+     "porLados": true,
+     "claves": [
+      "Una pierna delante y otra detrás, sin moverlas",
+      "Baja la rodilla de atrás casi al suelo",
+      "Tronco erguido, peso en la pierna de delante"
+     ],
+     "evita": "Que la rodilla de delante caiga hacia dentro."
+    },
+    "user_mrlymu4nxa": {
+     "materiales": [],
+     "claves": [
+      "Sentadilla completa",
+      "Al subir, zancada atrás",
+      "Alterna la pierna en cada zancada"
+     ],
+     "evita": "Inclinar el tronco adelante en la zancada."
+    },
+    "user_mrlynhnt5z8": {
+     "materiales": [],
+     "claves": [
+      "Piernas abiertas, baja hacia un lado",
+      "La otra pierna estirada, talón en el suelo",
+      "Alterna lados con control"
+     ],
+     "evita": "Que la rodilla flexionada se vaya hacia dentro."
+    },
+    "user_mrlyog44643": {
+     "materiales": [],
+     "claves": [
+      "Paso largo hacia atrás",
+      "Baja la rodilla de atrás casi al suelo",
+      "Empuja con el talón de delante para volver"
+     ],
+     "evita": "Que la rodilla de delante se vaya hacia dentro."
+    }
+   },
+   "nuevos": [
+    {
+     "id": "user_r1_flexion_pica",
+     "nombre": "Flexión pica",
+     "tipo": "fuerza",
+     "patron": "empuje",
+     "musculos": [
+      "hombro",
+      "triceps"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Cadera alta, cuerpo en V invertida"
+      }
+     ],
+     "claves": [
+      "Cadera alta, cuerpo en V invertida",
+      "Baja la coronilla entre las manos",
+      "Cuanto más vertical el tronco, más hombro"
+     ],
+     "evita": "Abrir los codos hacia fuera.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/flexion-pike.mp4"
+    },
+    {
+     "id": "user_r1_flexion_omoplato_rod",
+     "nombre": "Flexión homoplato de rodillas",
+     "tipo": "fuerza",
+     "patron": "empuje",
+     "musculos": [
+      "hombro",
+      "pecho"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Rodillas apoyadas, brazos rectos"
+      }
+     ],
+     "claves": [
+      "Rodillas apoyadas, brazos rectos",
+      "Deja bajar el pecho juntando los omóplatos",
+      "Empuja el suelo separándolos"
+     ],
+     "evita": "Doblar los codos: solo se mueven los hombros.",
+     "consejo": "Versión fácil de la flexión homoplato.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/push-homoplato.mp4"
+    },
+    {
+     "id": "user_r1_flexion_militar",
+     "nombre": "Flexión militar",
+     "tipo": "fuerza",
+     "patron": "empuje",
+     "musculos": [
+      "triceps",
+      "pecho",
+      "hombro"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Manos bajo los hombros"
+      }
+     ],
+     "claves": [
+      "Manos bajo los hombros",
+      "Codos pegados al cuerpo al bajar",
+      "Cuerpo recto de cabeza a talones"
+     ],
+     "evita": "Abrir los codos: pierde el trabajo de tríceps.",
+     "consejo": "Apoya rodillas si cuesta.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/flexion-militar.mp4"
+    },
+    {
+     "id": "user_r1_pica_toque",
+     "nombre": "Pica con toque de hombro",
+     "tipo": "fuerza",
+     "patron": "empuje",
+     "musculos": [
+      "hombro",
+      "abdomen"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Cadera alta en V invertida"
+      }
+     ],
+     "claves": [
+      "Cadera alta en V invertida",
+      "Toca el hombro contrario alternando",
+      "Peso repartido entre manos y pies"
+     ],
+     "evita": "Hundir la cabeza entre los hombros.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/flexion-uve-y-toques-hombro.mp4"
+    },
+    {
+     "id": "user_r1_plancha_estrella",
+     "nombre": "Plancha lateral estrella",
+     "tipo": "fuerza",
+     "patron": "core",
+     "musculos": [
+      "abdomen",
+      "gluteo",
+      "hombro"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Plancha lateral con cadera arriba"
+      }
+     ],
+     "claves": [
+      "Plancha lateral con cadera arriba",
+      "Sube la pierna y el brazo de arriba a la vez",
+      "Baja controlado sin apoyar la cadera"
+     ],
+     "evita": "Dejar caer la cadera.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "core",
+     "porLados": true,
+     "urlMedia": "https://mikel-ac.github.io/base/media/abd-lateral-pierna-brazo.mp4"
+    },
+    {
+     "id": "user_r1_hollow_lateral",
+     "nombre": "Hollow lateral",
+     "tipo": "fuerza",
+     "patron": "core",
+     "musculos": [
+      "abdomen"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Tumbado de lado, piernas juntas"
+      }
+     ],
+     "claves": [
+      "Tumbado de lado, piernas juntas",
+      "Despega piernas y hombros del suelo a la vez",
+      "Aguanta sin rodar hacia atrás"
+     ],
+     "evita": "Tirar del cuello: la cabeza acompaña.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "core",
+     "porLados": true,
+     "urlMedia": "https://mikel-ac.github.io/base/media/hollow-lateral.mp4"
+    },
+    {
+     "id": "user_r1_zancada_adelante_atras",
+     "nombre": "Zancada adelante y atrás",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "cuadriceps",
+      "gluteo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Zancada adelante y, sin apoyar, zancada atrás"
+      }
+     ],
+     "claves": [
+      "Zancada adelante y, sin apoyar, zancada atrás",
+      "Tronco erguido todo el rato",
+      "Rodilla alineada con el pie"
+     ],
+     "evita": "Que la rodilla de delante se vaya hacia dentro.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": true,
+     "urlMedia": "https://mikel-ac.github.io/base/media/zancada-adelante-atras.mp4"
+    },
+    {
+     "id": "user_r1_caminar_plancha",
+     "nombre": "Caminar a plancha",
+     "tipo": "calentamiento",
+     "patron": "calentamiento",
+     "musculos": [
+      "abdomen",
+      "hombro",
+      "isquios"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "De pie, baja las manos al suelo"
+      }
+     ],
+     "claves": [
+      "De pie, baja las manos al suelo",
+      "Camina con las manos hasta plancha",
+      "Vuelve caminando y sube"
+     ],
+     "evita": "Dejar caer la cadera en la plancha.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "global",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/caminar-plancha-y-volver.mp4"
+    },
+    {
+     "id": "user_r1_tocar_talones",
+     "nombre": "Toque de talones de pie",
+     "tipo": "calentamiento",
+     "patron": "calentamiento",
+     "musculos": [
+      "cuadriceps",
+      "gluteo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Ritmo suave y constante"
+      }
+     ],
+     "claves": [
+      "Ritmo suave y constante",
+      "Toca el talón con la mano contraria",
+      "Tronco erguido"
+     ],
+     "evita": "Ir tan rápido que pierdas el equilibrio.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "global",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/tocar-talones.mp4"
+    },
+    {
+     "id": "user_r1_tobillo_cuclillas",
+     "nombre": "Movilidad de tobillo en cuclillas",
+     "tipo": "movilidad",
+     "patron": "movilidad",
+     "musculos": [
+      "gemelo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Sentadilla profunda, talones en el suelo"
+      }
+     ],
+     "claves": [
+      "Sentadilla profunda, talones en el suelo",
+      "Lleva el peso a un lado y luego al otro",
+      "Rodilla hacia delante, sin levantar el talón"
+     ],
+     "evita": "Forzar si hay dolor en el tobillo.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "movilidad",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/flex-tobillo.mp4"
+    },
+    {
+     "id": "user_r1_isquio_tumbado",
+     "nombre": "Estiramiento isquio tumbado",
+     "tipo": "movilidad",
+     "patron": "movilidad",
+     "musculos": [
+      "isquios"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Boca arriba, sujeta la pierna por detrás del muslo"
+      }
+     ],
+     "claves": [
+      "Boca arriba, sujeta la pierna por detrás del muslo",
+      "Estírala hacia el techo sin despegar la cadera",
+      "Respira y aguanta"
+     ],
+     "evita": "Tirar con rebotes.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": true,
+     "urlMedia": "https://mikel-ac.github.io/base/media/estiramiento-isquio-tumbado.mp4"
+    },
+    {
+     "id": "user_r1_isquio_sentado",
+     "nombre": "Estiramiento isquios sentado",
+     "tipo": "movilidad",
+     "patron": "movilidad",
+     "musculos": [
+      "isquios",
+      "lumbar"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Sentado, piernas estiradas"
+      }
+     ],
+     "claves": [
+      "Sentado, piernas estiradas",
+      "Inclínate desde la cadera hacia los pies",
+      "Espalda larga, sin tirones"
+     ],
+     "evita": "Redondear la espalda para llegar más lejos.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": false,
+     "urlMedia": "https://mikel-ac.github.io/base/media/estiramiento-isquio.mp4"
+    }
+   ]
+  }
+ ]
+}

@@ -72,6 +72,11 @@ export declare class SyncService {
     /** true si hay sesión iniciada y NO eres la dueña del catálogo (solo lectura). */
     catalogoSoloLectura(): boolean;
     private sincronizarCatalogo;
+    /**
+     * Lee catalogo-parches.json de la web y aplica los que falten.
+     * Devuelve true si aplicó alguno (entonces hay que subir el catálogo).
+     */
+    private aplicarParchesPendientes;
     /** Marca de tiempo local del catálogo, para decidir quién gana. */
     private leerTsCatalogoLocal;
     private guardarTsCatalogoLocal;

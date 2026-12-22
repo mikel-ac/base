@@ -183,9 +183,14 @@ export function exportarTextos() {
         coloresGoma = JSON.parse(localStorage.getItem("base.colores_goma") ?? "null");
     }
     catch { /* nada */ }
-    return { overrides: leerOverrides(), anadidos: leerAnadidos(), borrados: leerBorrados(), coloresGoma };
+    return { overrides: leerOverrides(), anadidos: leerAnadidos(), borrados: leerBorrados(), coloresGoma, parches: leerParchesAplicados() };
 }
 export function importarTextos(d) {
+    if (Array.isArray(d.parches))
+        try {
+            localStorage.setItem(CLAVE_PARCHES, JSON.stringify(d.parches));
+        }
+        catch { /* nada */ }
     if (d.overrides)
         try {
             localStorage.setItem(CLAVE, JSON.stringify(d.overrides));
@@ -206,4 +211,64 @@ export function importarTextos(d) {
             localStorage.setItem("base.colores_goma", JSON.stringify(d.coloresGoma));
         }
         catch { /* nada */ }
+}
+/* ------------------------------------------------------------------
+ * PARCHES DEL CATÁLOGO.
+ * Correcciones y ejercicios nuevos preparados fuera de la app (en el repo,
+ * catalogo-parches.json). El dispositivo de la dueña del catálogo los aplica
+ * UNA vez cada uno, como si los hubiera editado en el Gestor, y la
+ * sincronización los sube a la nube para todos. La lista de parches ya
+ * aplicados viaja con el catálogo, así ningún otro dispositivo los repite.
+ * ------------------------------------------------------------------ */
+const CLAVE_PARCHES = "base.parches_aplicados";
+export function leerParchesAplicados() {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_PARCHES) ?? "[]");
+    }
+    catch {
+        return [];
+    }
+}
+const CAMPOS_OVERRIDE = [
+    "nombre", "tipo", "consejo", "notas", "zonaTrabajo", "parejaId", "porLados", "claves", "materiales", "gomaColorId", "musculos", "urlMedia",
+];
+/** Aplica un parche y lo marca como aplicado. Devuelve false si ya lo estaba. */
+export function aplicarParche(p) {
+    const hechos = leerParchesAplicados();
+    if (!p || !p.id || hechos.includes(p.id))
+        return false;
+    for (const [id, c] of Object.entries(p.cambios ?? {})) {
+        if (esAnadido(id)) {
+            // Ejercicio propio: se cambia el ejercicio en sí (así el Gestor lo
+            // sigue editando con normalidad).
+            const ej = leerAnadidos().find((e) => e.id === id);
+            if (ej)
+                actualizarAnadido({ ...ej, ...c, id });
+        }
+        else {
+            const ov = {};
+            for (const k of CAMPOS_OVERRIDE)
+                if (k in c)
+                    ov[k] = c[k];
+            if (Object.keys(ov).length)
+                guardarOverride(id, ov);
+        }
+    }
+    if (p.nuevos?.length) {
+        const lista = leerAnadidos();
+        const ids = new Set(lista.map((e) => e.id));
+        for (const n of p.nuevos)
+            if (!ids.has(n.id))
+                lista.push(n);
+        guardarAnadidos(lista);
+    }
+    for (const id of p.borrar ?? [])
+        eliminarEjercicio(id);
+    hechos.push(p.id);
+    try {
+        localStorage.setItem(CLAVE_PARCHES, JSON.stringify(hechos));
+    }
+    catch { /* nada */ }
+    marcarCatalogoModificado();
+    return true;
 }

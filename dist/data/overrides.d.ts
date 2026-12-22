@@ -68,10 +68,24 @@ export declare function exportarTextos(): {
     anadidos: unknown;
     borrados: unknown;
     coloresGoma: unknown;
+    parches: string[];
 };
 export declare function importarTextos(d: {
     overrides?: unknown;
     anadidos?: unknown;
     borrados?: unknown;
     coloresGoma?: unknown;
+    parches?: unknown;
 }): void;
+export interface ParcheCatalogo {
+    id: string;
+    /** Cambios sobre ejercicios existentes (semilla o propios), por id. */
+    cambios?: Record<string, Partial<Ejercicio>>;
+    /** Ejercicios nuevos completos (se añaden si su id no existe). */
+    nuevos?: Ejercicio[];
+    /** Ids a eliminar. */
+    borrar?: string[];
+}
+export declare function leerParchesAplicados(): string[];
+/** Aplica un parche y lo marca como aplicado. Devuelve false si ya lo estaba. */
+export declare function aplicarParche(p: ParcheCatalogo): boolean;

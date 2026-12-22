@@ -1,4 +1,4 @@
-import { exportarTextos, importarTextos } from "../overrides.js";
+import { exportarTextos, importarTextos, aplicarParche } from "../overrides.js";
 import { fijarOcultos } from "../ocultos.js";
 import { obtenerFirebase } from "./firebase-sdk.js";
 export class SyncService {
@@ -238,7 +238,6 @@ export class SyncService {
         const ref = dbApi.doc(db, "catalogo", "estado");
         const esDueno = await this.comprobarDueno();
         const snap = await dbApi.getDoc(ref);
-        const local = exportarTextos();
         const localTs = this.leerTsCatalogoLocal();
         // Si no eres la dueña, el catálogo común SIEMPRE manda: así nunca te
         // quedas descolgada de sus actualizaciones por un retoque local.
@@ -259,29 +258,58 @@ export class SyncService {
                     anadidos: remoto.anadidos,
                     borrados: remoto.borrados,
                     coloresGoma: remoto.coloresGoma,
+                    parches: remoto.parches,
                 });
                 this.guardarTsCatalogoLocal(remotoTs);
-                return;
+                // Si hay parches nuevos del repo, se aplican y se sube el resultado.
+                if (!(esDueno && (await this.aplicarParchesPendientes())))
+                    return;
             }
         }
+        // Parches del repo pendientes (si ya se aplicaron arriba, no hace nada).
+        if (esDueno)
+            await this.aplicarParchesPendientes();
         // Lo local es más nuevo (o no había remoto): intentamos subir. Solo el
         // dueño tiene permiso; si falla, no pasa nada (quedamos con lo local).
         // Subimos el sello REAL de la última edición local (no la hora de ahora),
         // para que "quién es más nuevo" refleje quién editó más tarde, no quién
         // sincronizó más tarde. Si por lo que sea no hay sello, usamos ahora.
-        const selloSubida = localTs > 0 ? localTs : Date.now();
+        const tsAhora = this.leerTsCatalogoLocal();
+        const selloSubida = tsAhora > 0 ? tsAhora : Date.now();
+        const local = exportarTextos();
         try {
             await dbApi.setDoc(ref, {
                 overrides: local.overrides,
                 anadidos: local.anadidos,
                 borrados: local.borrados,
                 coloresGoma: local.coloresGoma ?? null,
+                parches: local.parches,
                 actualizadoEn: selloSubida,
             });
             this.guardarTsCatalogoLocal(selloSubida);
         }
         catch {
             /* sin permiso de escritura del catálogo: normal si no eres el dueño */
+        }
+    }
+    /**
+     * Lee catalogo-parches.json de la web y aplica los que falten.
+     * Devuelve true si aplicó alguno (entonces hay que subir el catálogo).
+     */
+    async aplicarParchesPendientes() {
+        try {
+            const r = await fetch("catalogo-parches.json", { cache: "no-store" });
+            if (!r.ok)
+                return false;
+            const d = (await r.json());
+            let alguno = false;
+            for (const p of d.parches ?? [])
+                if (aplicarParche(p))
+                    alguno = true;
+            return alguno;
+        }
+        catch {
+            return false;
         }
     }
     /** Marca de tiempo local del catálogo, para decidir quién gana. */
