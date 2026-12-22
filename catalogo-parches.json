@@ -1007,6 +1007,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-gemelos-de-pie.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-22-video-elev-lateral",
+   "cambios": {
+    "user_r2_elevacion_lateral": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-lateral-goma.mp4"
+    }
+   }
   }
  ]
 }
