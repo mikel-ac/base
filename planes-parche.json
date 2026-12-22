@@ -1,0 +1,445 @@
+{
+ "retirarHasta": 1797975622000,
+ "planes": [
+  {
+   "id": "r1-empuje",
+   "nombre": "1 · Empuje y core",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "empuje-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "empuje-c1",
+      "ejercicioId": "cal_circulos_brazos"
+     },
+     {
+      "lineaId": "empuje-c2",
+      "ejercicioId": "user_mrly00vx2bk"
+     },
+     {
+      "lineaId": "empuje-c3",
+      "ejercicioId": "user_mr80ur847dg"
+     },
+     {
+      "lineaId": "empuje-c4",
+      "ejercicioId": "user_r1_flexion_omoplato_rod"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "empuje-p0",
+      "ejercicioId": "flexiones"
+     },
+     {
+      "lineaId": "empuje-p1",
+      "ejercicioId": "elevacion_piernas"
+     },
+     {
+      "lineaId": "empuje-p2",
+      "ejercicioId": "press_hombro_goma"
+     },
+     {
+      "lineaId": "empuje-p3",
+      "ejercicioId": "dead_bug"
+     },
+     {
+      "lineaId": "empuje-p4",
+      "ejercicioId": "press_pecho_goma"
+     },
+     {
+      "lineaId": "empuje-p5",
+      "ejercicioId": "giro_ruso"
+     },
+     {
+      "lineaId": "empuje-p6",
+      "ejercicioId": "user_r2_elevacion_lateral"
+     },
+     {
+      "lineaId": "empuje-p7",
+      "ejercicioId": "user_mrlxxq2h6tk"
+     },
+     {
+      "lineaId": "empuje-p8",
+      "ejercicioId": "fondos_triceps_silla"
+     },
+     {
+      "lineaId": "empuje-p9",
+      "ejercicioId": "pull_apart_banda"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  },
+  {
+   "id": "r1-pierna",
+   "nombre": "2 · Pierna y glúteo",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "pierna-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "pierna-c1",
+      "ejercicioId": "cal_rotaciones_cadera"
+     },
+     {
+      "lineaId": "pierna-c2",
+      "ejercicioId": "cal_balanceos_pierna"
+     },
+     {
+      "lineaId": "pierna-c3",
+      "ejercicioId": "user_r1_tocar_talones"
+     },
+     {
+      "lineaId": "pierna-c4",
+      "ejercicioId": "user_mrly13uu1sc"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "pierna-p0",
+      "ejercicioId": "sentadilla"
+     },
+     {
+      "lineaId": "pierna-p1",
+      "ejercicioId": "peso_muerto_goma"
+     },
+     {
+      "lineaId": "pierna-p2",
+      "ejercicioId": "user_mrlym83j176"
+     },
+     {
+      "lineaId": "pierna-p3",
+      "ejercicioId": "user_r2_gemelos_de_pie"
+     },
+     {
+      "lineaId": "pierna-p4",
+      "ejercicioId": "user_mrlylbw44gt"
+     },
+     {
+      "lineaId": "pierna-p5",
+      "ejercicioId": "user_r2_puente_una_pierna"
+     },
+     {
+      "lineaId": "pierna-p6",
+      "ejercicioId": "user_mrlyog44643"
+     },
+     {
+      "lineaId": "pierna-p7",
+      "ejercicioId": "monster_walk_banda"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  },
+  {
+   "id": "r1-movilidad",
+   "nombre": "3 · Movilidad",
+   "fijo": {
+    "workSec": 45,
+    "restSec": 15,
+    "calentamiento": [
+     {
+      "lineaId": "movilidad-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "movilidad-c1",
+      "ejercicioId": "cal_circulos_brazos"
+     },
+     {
+      "lineaId": "movilidad-c2",
+      "ejercicioId": "cal_rotaciones_cadera"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "movilidad-p0",
+      "ejercicioId": "gato_vaca"
+     },
+     {
+      "lineaId": "movilidad-p1",
+      "ejercicioId": "user_mrlybo3v6lx"
+     },
+     {
+      "lineaId": "movilidad-p2",
+      "ejercicioId": "user_mr80y58d3ja"
+     },
+     {
+      "lineaId": "movilidad-p3",
+      "ejercicioId": "cobra_esfinge"
+     },
+     {
+      "lineaId": "movilidad-p4",
+      "ejercicioId": "user_mrlyb7396fj"
+     },
+     {
+      "lineaId": "movilidad-p5",
+      "ejercicioId": "user_mr815wcg57w"
+     },
+     {
+      "lineaId": "movilidad-p6",
+      "ejercicioId": "user_r1_isquio_sentado"
+     },
+     {
+      "lineaId": "movilidad-p7",
+      "ejercicioId": "user_mrly7o984ru"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 30,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  },
+  {
+   "id": "r1-tiron",
+   "nombre": "4 · Espalda, bíceps y lumbar",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "tiron-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "tiron-c1",
+      "ejercicioId": "cal_circulos_brazos"
+     },
+     {
+      "lineaId": "tiron-c2",
+      "ejercicioId": "user_mrly00vx2bk"
+     },
+     {
+      "lineaId": "tiron-c3",
+      "ejercicioId": "user_mr80ur847dg"
+     },
+     {
+      "lineaId": "tiron-c4",
+      "ejercicioId": "gato_vaca"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "tiron-p0",
+      "ejercicioId": "remo_goma"
+     },
+     {
+      "lineaId": "tiron-p1",
+      "ejercicioId": "superman"
+     },
+     {
+      "lineaId": "tiron-p2",
+      "ejercicioId": "face_pull_goma"
+     },
+     {
+      "lineaId": "tiron-p3",
+      "ejercicioId": "bird_dog"
+     },
+     {
+      "lineaId": "tiron-p4",
+      "ejercicioId": "curl_biceps_goma"
+     },
+     {
+      "lineaId": "tiron-p5",
+      "ejercicioId": "user_mr7nklc55et"
+     },
+     {
+      "lineaId": "tiron-p6",
+      "ejercicioId": "plancha_lateral"
+     },
+     {
+      "lineaId": "tiron-p7",
+      "ejercicioId": "pull_apart_banda"
+     },
+     {
+      "lineaId": "tiron-p8",
+      "ejercicioId": "user_mrlyirb37gm"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  },
+  {
+   "id": "r1-completo",
+   "nombre": "5 · Cuerpo entero",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "completo-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "completo-c1",
+      "ejercicioId": "cal_circulos_brazos"
+     },
+     {
+      "lineaId": "completo-c2",
+      "ejercicioId": "cal_rotaciones_cadera"
+     },
+     {
+      "lineaId": "completo-c3",
+      "ejercicioId": "user_r1_tocar_talones"
+     },
+     {
+      "lineaId": "completo-c4",
+      "ejercicioId": "user_r1_caminar_plancha"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "completo-p0",
+      "ejercicioId": "sentadilla"
+     },
+     {
+      "lineaId": "completo-p1",
+      "ejercicioId": "flexiones"
+     },
+     {
+      "lineaId": "completo-p2",
+      "ejercicioId": "remo_goma"
+     },
+     {
+      "lineaId": "completo-p3",
+      "ejercicioId": "zancadas"
+     },
+     {
+      "lineaId": "completo-p4",
+      "ejercicioId": "press_hombro_goma"
+     },
+     {
+      "lineaId": "completo-p5",
+      "ejercicioId": "plancha"
+     },
+     {
+      "lineaId": "completo-p6",
+      "ejercicioId": "peso_muerto_goma"
+     },
+     {
+      "lineaId": "completo-p7",
+      "ejercicioId": "face_pull_goma"
+     },
+     {
+      "lineaId": "completo-p8",
+      "ejercicioId": "user_mrlxxq2h6tk"
+     },
+     {
+      "lineaId": "completo-p9",
+      "ejercicioId": "jumping_jacks"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  },
+  {
+   "id": "r1-cardio",
+   "nombre": "6 · Cardio y core",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "cardio-c0",
+      "ejercicioId": "cal_marcha_brazos"
+     },
+     {
+      "lineaId": "cardio-c1",
+      "ejercicioId": "cal_circulos_brazos"
+     },
+     {
+      "lineaId": "cardio-c2",
+      "ejercicioId": "cal_rotaciones_cadera"
+     },
+     {
+      "lineaId": "cardio-c3",
+      "ejercicioId": "cal_balanceos_pierna"
+     },
+     {
+      "lineaId": "cardio-c4",
+      "ejercicioId": "user_r1_caminar_plancha"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "cardio-p0",
+      "ejercicioId": "jumping_jacks"
+     },
+     {
+      "lineaId": "cardio-p1",
+      "ejercicioId": "elevacion_piernas"
+     },
+     {
+      "lineaId": "cardio-p2",
+      "ejercicioId": "boxeo_sombra"
+     },
+     {
+      "lineaId": "cardio-p3",
+      "ejercicioId": "giro_ruso"
+     },
+     {
+      "lineaId": "cardio-p4",
+      "ejercicioId": "sentadilla_isometrica"
+     },
+     {
+      "lineaId": "cardio-p5",
+      "ejercicioId": "hollow_hold"
+     },
+     {
+      "lineaId": "cardio-p6",
+      "ejercicioId": "user_mrlxzadv2mo"
+     },
+     {
+      "lineaId": "cardio-p7",
+      "ejercicioId": "plancha_toque_hombros"
+     },
+     {
+      "lineaId": "cardio-p8",
+      "ejercicioId": "burpees"
+     },
+     {
+      "lineaId": "cardio-p9",
+      "ejercicioId": "dead_bug"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
+  }
+ ]
+}

@@ -10,12 +10,17 @@ export class PlanGuardadoRepositoryIdb implements PlanGuardadoRepository {
   }
 
   async listarPorUsuario(usuarioId: string): Promise<PlanGuardado[]> {
+    return (await this.listarTodos(usuarioId)).filter((p) => !p.borrado);
+  }
+
+  async listarTodos(usuarioId: string): Promise<PlanGuardado[]> {
     const indice = almacen(this.db, "planes", "readonly").index("porUsuario");
     const planes = await pedir<PlanGuardado[]>(indice.getAll(usuarioId));
     return planes.sort((a, b) => a.creadoEn - b.creadoEn);
   }
 
   async eliminar(id: string): Promise<void> {
-    await pedir(almacen(this.db, "planes", "readwrite").delete(id));
+    const p = await pedir<PlanGuardado | undefined>(almacen(this.db, "planes", "readonly").get(id));
+    if (p) await this.guardar({ ...p, borrado: true, actualizadoEn: Date.now() });
   }
 }

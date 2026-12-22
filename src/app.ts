@@ -56,7 +56,16 @@ export async function crearApp(): Promise<App> {
   const sesiones = new SesionRepositoryIdb(db);
   const planes = new PlanGuardadoRepositoryIdb(db);
 
-  const sync = new SyncService({ usuarios, sesiones, planes });
+  const planesStore = new PlanesStore(planes);
+  const sync = new SyncService({
+    usuarios,
+    sesiones,
+    planes,
+    // Si estás mirando Planes cuando termina de sincronizar, se actualiza.
+    alCambiarDatos: () => {
+      void usuarios.obtenerActivo().then((u) => planesStore.refrescar(u.id)).catch(() => {});
+    },
+  });
 
   return {
     repos: { usuarios, ejercicios, sesiones, planes },
@@ -68,7 +77,7 @@ export async function crearApp(): Promise<App> {
       inicio: new InicioStore(usuarios, sesiones),
       configurador: new ConfiguradorStore(),
       historial: new HistorialStore(sesiones),
-      planes: new PlanesStore(planes),
+      planes: planesStore,
     },
     sync,
   };

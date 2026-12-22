@@ -2,6 +2,7 @@ import { generarSesion } from "../domain/usecases/generar-sesion.js";
 import { candidatosSustitucion, candidatosCualquierZona, buscarEjercicios, } from "../domain/usecases/sustituir-ejercicio.js";
 import { ZONA_TRABAJO_ETIQUETA } from "../domain/entities/tipos.js";
 import { zonaTrabajoDe } from "../data/overrides.js";
+import { activarReordenar } from "./reordenar.js";
 import { aviso, esc, protegerDeArrastre } from "./comunes.js";
 import { confirmar, pedirTexto } from "./dialogo.js";
 import { planAFijo } from "../domain/usecases/expandir-entrenamiento.js";
@@ -121,6 +122,7 @@ guardarComoPlan) {
             const conFlash = flash && flash.bloque === b && flash.i === i ? " sust-flash" : "";
             html += `
         <li class="fila-ej${conFlash}" data-bloque="${b}" data-i="${i}">
+          <button class="fila-asa" data-asa aria-label="Arrastrar para mover ${esc(a.ejercicio.nombre)}">⠿</button>
           ${b === "principal" ? `<span class="fila-num">${String(num).padStart(2, "0")}</span>` : ""}
           <button class="fila-nombre" data-ver="${b}:${i}">
             <span class="fila-n">${esc(a.ejercicio.nombre)}</span>
@@ -159,10 +161,10 @@ guardarComoPlan) {
           <button class="panel-x" data-accion="cerrar-panel" aria-label="Cerrar">✕</button>
         </div>
         <p class="sub">${esc(resumen())}</p>
-        <p class="sub lista-ayuda">Toca un nombre para ver el vídeo · ⟳ cambiar · ✕ quitar</p>
-        ${plan.calentamiento.length > 0 ? `<h3>Calentamiento</h3><ol class="lista-ej">${filas("calentamiento")}</ol>` : ""}
+        <p class="sub lista-ayuda">Toca un nombre para ver el vídeo · ⠿ mover · ⟳ cambiar · ✕ quitar</p>
+        ${plan.calentamiento.length > 0 ? `<h3>Calentamiento</h3><ol class="lista-ej" data-lista="calentamiento">${filas("calentamiento")}</ol>` : ""}
         <h3>${c ? `La serie · se repite ${c.vueltas} ${c.vueltas === 1 ? "vez" : "veces"}` : `Entrenamiento (${plan.principal.length})`}</h3>
-        <ol class="lista-ej">${filas("principal")}</ol>
+        <ol class="lista-ej" data-lista="principal">${filas("principal")}</ol>
         <button class="btn wide anadir-ej" data-accion="anadir">+ Añadir un ejercicio</button>
         ${(() => {
             const objetivo = objetivoSerie();
@@ -283,6 +285,26 @@ guardarComoPlan) {
         plan = { ...plan, principal: l };
         render();
     }
+    /** Mueve la fila `desde` a la posición `hasta` (los dos lados van juntos). */
+    function mover(b, desde, hasta) {
+        const l = lista(b);
+        const grupos = [];
+        for (let i = 0; i < l.length;) {
+            const g = grupoDe(l, i);
+            grupos.push(l.slice(g.ini, g.ini + g.n));
+            i = g.ini + g.n;
+        }
+        const [movido] = grupos.splice(desde, 1);
+        if (movido)
+            grupos.splice(hasta, 0, movido);
+        const nueva = grupos.flat();
+        plan = b === "calentamiento" ? { ...plan, calentamiento: nueva } : { ...plan, principal: nueva };
+        const panel = velo.querySelector(".panel");
+        const y = panel?.scrollTop ?? 0;
+        render();
+        velo.querySelector(".panel")?.scrollTo(0, y); // que no salte arriba al soltar
+    }
+    const quitarArrastre = activarReordenar(velo, { fila: ".fila-ej", lista: ".lista-ej" }, (l, desde, hasta) => mover(l.dataset["lista"], desde, hasta));
     // Un toque en el fondo cierra, pero solo si es un toque de verdad (no el
     // final de un scroll que acaba sobre el fondo).
     const gesto = protegerDeArrastre(velo);
@@ -296,6 +318,7 @@ guardarComoPlan) {
         }).then((ok) => {
             if (ok) {
                 borrarBorrador();
+                quitarArrastre();
                 velo.remove();
             }
         });
@@ -375,6 +398,7 @@ guardarComoPlan) {
         }
         if (accion === "empezar") {
             borrarBorrador();
+            quitarArrastre();
             velo.remove();
             alEmpezar(plan);
         }

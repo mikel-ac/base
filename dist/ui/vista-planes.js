@@ -183,7 +183,7 @@ export function montarPlanes(ctx, nav) {
                 }).then((ok) => {
                     if (!ok)
                         return;
-                    void app.stores.planes.eliminar(u.id, p.id).catch(() => aviso("No se pudo borrar el plan."));
+                    void app.stores.planes.eliminar(u.id, p.id).then(() => app.sync.sincronizar()).catch(() => aviso("No se pudo borrar el plan."));
                 });
                 break;
             }

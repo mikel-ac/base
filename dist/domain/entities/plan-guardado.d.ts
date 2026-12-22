@@ -26,6 +26,10 @@ export interface PlanGuardado {
     /** Presente en entrenamientos fijos a medida (tipo 2). */
     fijo?: EntrenamientoFijo;
     creadoEn: number;
+    /** Última edición o borrado; decide qué versión gana al sincronizar. */
+    actualizadoEn?: number;
+    /** Borrado (se conserva la marca para que el borrado llegue a los demás dispositivos). */
+    borrado?: boolean;
 }
 /** ¿Es un entrenamiento fijo (diseñado a mano) en vez de un plan de config? */
 export declare function esEntrenamientoFijo(p: PlanGuardado): p is PlanGuardado & {

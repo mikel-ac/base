@@ -5,5 +5,6 @@ export declare class PlanGuardadoRepositoryIdb implements PlanGuardadoRepository
     constructor(db: IDBDatabase);
     guardar(p: PlanGuardado): Promise<void>;
     listarPorUsuario(usuarioId: string): Promise<PlanGuardado[]>;
+    listarTodos(usuarioId: string): Promise<PlanGuardado[]>;
     eliminar(id: string): Promise<void>;
 }

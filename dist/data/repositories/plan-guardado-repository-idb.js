@@ -8,11 +8,16 @@ export class PlanGuardadoRepositoryIdb {
         await pedir(almacen(this.db, "planes", "readwrite").put(p));
     }
     async listarPorUsuario(usuarioId) {
+        return (await this.listarTodos(usuarioId)).filter((p) => !p.borrado);
+    }
+    async listarTodos(usuarioId) {
         const indice = almacen(this.db, "planes", "readonly").index("porUsuario");
         const planes = await pedir(indice.getAll(usuarioId));
         return planes.sort((a, b) => a.creadoEn - b.creadoEn);
     }
     async eliminar(id) {
-        await pedir(almacen(this.db, "planes", "readwrite").delete(id));
+        const p = await pedir(almacen(this.db, "planes", "readonly").get(id));
+        if (p)
+            await this.guardar({ ...p, borrado: true, actualizadoEn: Date.now() });
     }
 }

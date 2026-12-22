@@ -13,6 +13,8 @@ export declare class PlanesStore extends Store<PlanesState> {
     private readonly repo;
     constructor(repo: PlanGuardadoRepository);
     cargar(usuarioId: string): Promise<void>;
+    /** Relee la lista sin pasar por "Cargando…" (tras sincronizar). */
+    refrescar(usuarioId: string): Promise<void>;
     /** Guarda la configuración actual con un nombre y refresca la lista. */
     guardar(usuarioId: string, nombre: string, cfg: ConfigSesion): Promise<void>;
     /**

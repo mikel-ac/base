@@ -58,6 +58,7 @@ export declare class SyncService {
     private sincronizarPerfil;
     private sincronizarSesiones;
     private sincronizarPlanes;
+    private leerParchePlanes;
     /**
      * ¿Es esta cuenta la DUEÑA del catálogo común? Solo la dueña puede
      * escribirlo (regla de Firestore). Se averigua con una escritura vacía

@@ -27,6 +27,11 @@ export class PlanesStore extends Store<PlanesState> {
     }
   }
 
+  /** Relee la lista sin pasar por "Cargando…" (tras sincronizar). */
+  async refrescar(usuarioId: string): Promise<void> {
+    this.fijar({ cargando: false, planes: await this.repo.listarPorUsuario(usuarioId) });
+  }
+
   /** Guarda la configuración actual con un nombre y refresca la lista. */
   async guardar(usuarioId: string, nombre: string, cfg: ConfigSesion): Promise<void> {
     const plan: PlanGuardado = {
@@ -35,6 +40,7 @@ export class PlanesStore extends Store<PlanesState> {
       nombre: nombre.trim() === "" ? "Mi plan" : nombre.trim(),
       cfg,
       creadoEn: Date.now(),
+      actualizadoEn: Date.now(),
     };
     await this.repo.guardar(plan);
     await this.cargar(usuarioId);
@@ -58,6 +64,7 @@ export class PlanesStore extends Store<PlanesState> {
       nombre: nombre.trim() === "" ? "Mi entrenamiento" : nombre.trim(),
       fijo,
       creadoEn: existente?.creadoEn ?? Date.now(),
+      actualizadoEn: Date.now(),
     };
     await this.repo.guardar(plan);
     await this.cargar(usuarioId);

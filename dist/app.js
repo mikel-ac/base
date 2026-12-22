@@ -16,7 +16,16 @@ export async function crearApp() {
     const ejercicios = CatalogoEjercicioRepository.desdeSeed();
     const sesiones = new SesionRepositoryIdb(db);
     const planes = new PlanGuardadoRepositoryIdb(db);
-    const sync = new SyncService({ usuarios, sesiones, planes });
+    const planesStore = new PlanesStore(planes);
+    const sync = new SyncService({
+        usuarios,
+        sesiones,
+        planes,
+        // Si estás mirando Planes cuando termina de sincronizar, se actualiza.
+        alCambiarDatos: () => {
+            void usuarios.obtenerActivo().then((u) => planesStore.refrescar(u.id)).catch(() => { });
+        },
+    });
     return {
         repos: { usuarios, ejercicios, sesiones, planes },
         usecases: {
@@ -27,7 +36,7 @@ export async function crearApp() {
             inicio: new InicioStore(usuarios, sesiones),
             configurador: new ConfiguradorStore(),
             historial: new HistorialStore(sesiones),
-            planes: new PlanesStore(planes),
+            planes: planesStore,
         },
         sync,
     };

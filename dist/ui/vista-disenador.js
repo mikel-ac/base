@@ -5,6 +5,7 @@ import { ZONA_TRABAJO_ETIQUETA, TODOS_MATERIALES, MATERIAL_ETIQUETA } from "../d
 import { uuid } from "../core/util.js";
 import { candidatosSustitucion } from "../domain/usecases/sustituir-ejercicio.js";
 import { abrirSelectorSustitucion } from "./selector-sustitucion.js";
+import { activarReordenar } from "./reordenar.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 const LIMITES = { min: 5, max: 120, paso: 5 };
 function nuevaLinea(ejercicioId) {
@@ -212,7 +213,7 @@ export function montarDisenador(ctx, nav, planExistente) {
         if (cal)
             cal.innerHTML = htmlBloque("calentamiento", "Calentamiento");
         if (pri)
-            pri.innerHTML = htmlBloque("principal", "Principal");
+            pri.innerHTML = htmlBloque("principal", circuito ? "La serie" : "Principal");
         if (tot)
             tot.textContent = `~${minutosEstimados()} min`;
     }
@@ -367,75 +368,6 @@ export function montarDisenador(ctx, nav, planExistente) {
         selectorBloque = null;
         document.querySelector(".velo")?.remove();
     }
-    // ---------- arrastrar para reordenar (Pointer Events, táctil + ratón) ----------
-    let arrastre = null;
-    function iniciarArrastre(ev, asa) {
-        const fila = asa.closest(".ds-item");
-        if (!fila)
-            return;
-        const b = fila.dataset["bloque"];
-        const contenedor = raiz.querySelector(`.ds-lista[data-lista="${b}"]`);
-        if (!contenedor)
-            return;
-        const indice = Number(fila.dataset["indice"]);
-        const rect = fila.getBoundingClientRect();
-        const fantasma = fila.cloneNode(true);
-        fantasma.classList.add("ds-fantasma");
-        fantasma.style.width = `${rect.width}px`;
-        fantasma.style.left = `${rect.left}px`;
-        fantasma.style.top = `${rect.top}px`;
-        document.body.appendChild(fantasma);
-        fila.classList.add("ds-arrastrando");
-        arrastre = {
-            bloque: b,
-            desdeIndice: indice,
-            fila,
-            fantasma,
-            contenedor,
-            offsetY: ev.clientY - rect.top,
-        };
-        asa.setPointerCapture(ev.pointerId);
-        ev.preventDefault();
-    }
-    function moverArrastre(ev) {
-        if (!arrastre)
-            return;
-        arrastre.fantasma.style.top = `${ev.clientY - arrastre.offsetY}px`;
-        // Encontrar sobre qué fila está el puntero dentro del mismo bloque.
-        const filas = Array.from(arrastre.contenedor.querySelectorAll(".ds-item:not(.ds-arrastrando)"));
-        let insertarAntesDe = null;
-        for (const f of filas) {
-            const r = f.getBoundingClientRect();
-            if (ev.clientY < r.top + r.height / 2) {
-                insertarAntesDe = f;
-                break;
-            }
-        }
-        if (insertarAntesDe)
-            arrastre.contenedor.insertBefore(arrastre.fila, insertarAntesDe);
-        else
-            arrastre.contenedor.appendChild(arrastre.fila);
-    }
-    function soltarArrastre() {
-        if (!arrastre)
-            return;
-        const { bloque, desdeIndice, fila, fantasma, contenedor } = arrastre;
-        fantasma.remove();
-        fila.classList.remove("ds-arrastrando");
-        // Nuevo índice = posición del elemento arrastrado entre las filas del DOM.
-        const filas = Array.from(contenedor.querySelectorAll(".ds-item"));
-        const hasta = filas.indexOf(fila);
-        arrastre = null;
-        if (hasta < 0 || hasta === desdeIndice) {
-            refrescarBloques();
-            return;
-        }
-        const arr = lista(bloque);
-        const [movida] = arr.splice(desdeIndice, 1);
-        if (movida)
-            arr.splice(hasta, 0, movida);
-        refrescarBloques();
-    }
     // ---------- steppers ----------
     function ajustarTiempo(campo, dir) {
         const delta = dir === "+" ? LIMITES.paso : -LIMITES.paso;
@@ -486,6 +418,7 @@ export function montarDisenador(ctx, nav, planExistente) {
         try {
             await app.stores.planes.guardarFijo(usuario.id, n, fijo, editId);
             aviso(editId ? "Entrenamiento actualizado." : "Entrenamiento guardado.");
+            void app.sync.sincronizar();
             nav.aPlanes();
         }
         catch {
@@ -596,20 +529,18 @@ export function montarDisenador(ctx, nav, planExistente) {
             void guardar();
         }
     }
-    function alPointerDown(ev) {
-        const asa = ev.target.closest("[data-asa]");
-        if (asa)
-            iniciarArrastre(ev, asa);
-    }
     function alNombreInput(ev) {
         nombre = ev.target.value;
     }
     pintar();
     raiz.addEventListener("click", alPulsar);
-    raiz.addEventListener("pointerdown", alPointerDown);
-    raiz.addEventListener("pointermove", moverArrastre);
-    raiz.addEventListener("pointerup", soltarArrastre);
-    raiz.addEventListener("pointercancel", soltarArrastre);
+    const quitarArrastre = activarReordenar(raiz, { fila: ".ds-item", lista: ".ds-lista" }, (cont, desde, hasta) => {
+        const arr = lista(cont.dataset["lista"]);
+        const [movida] = arr.splice(desde, 1);
+        if (movida)
+            arr.splice(hasta, 0, movida);
+        refrescarBloques();
+    });
     raiz.addEventListener("input", (ev) => {
         if (ev.target.id === "ds-nombre")
             alNombreInput(ev);
@@ -625,11 +556,7 @@ export function montarDisenador(ctx, nav, planExistente) {
     return () => {
         raiz.classList.remove("sin-nav");
         raiz.removeEventListener("click", alPulsar);
-        raiz.removeEventListener("pointerdown", alPointerDown);
-        raiz.removeEventListener("pointermove", moverArrastre);
-        raiz.removeEventListener("pointerup", soltarArrastre);
-        raiz.removeEventListener("pointercancel", soltarArrastre);
+        quitarArrastre();
         document.querySelector(".velo")?.remove();
-        document.querySelector(".ds-fantasma")?.remove();
     };
 }

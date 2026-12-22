@@ -1,4 +1,5 @@
 import { exportarTextos, importarTextos, aplicarParche } from "../overrides.js";
+import { cambiosDeParche, fusionarPlanes } from "../../domain/usecases/fusionar-planes.js";
 import { fijarOcultos } from "../ocultos.js";
 import { obtenerFirebase } from "./firebase-sdk.js";
 export class SyncService {
@@ -154,26 +155,34 @@ export class SyncService {
         const { db, dbApi } = await obtenerFirebase();
         const col = dbApi.collection(db, "usuarios", this.uid, "planes");
         const snap = await dbApi.getDocs(col);
-        const remotosPorId = new Map();
-        for (const d of snap.docs)
-            remotosPorId.set(d.id, d.data());
-        const locales = await this.deps.planes.listarPorUsuario(usuarioId);
-        const localesPorId = new Map(locales.map((p) => [p.id, p]));
-        // Bajar los que no tenemos.
-        for (const [id, p] of remotosPorId) {
-            if (!localesPorId.has(id)) {
-                await this.deps.planes.guardar({ ...p, usuarioId });
+        const remotos = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+        const primera = fusionarPlanes(await this.deps.planes.listarTodos(usuarioId), remotos);
+        for (const p of primera.bajar)
+            await this.deps.planes.guardar({ ...p, usuarioId });
+        // Planes preparados fuera de la app: solo para la cuenta dueña.
+        if (await this.comprobarDueno()) {
+            const parche = await this.leerParchePlanes();
+            if (parche) {
+                const actuales = await this.deps.planes.listarTodos(usuarioId);
+                for (const p of cambiosDeParche(actuales, parche, usuarioId, Date.now()))
+                    await this.deps.planes.guardar(p);
             }
         }
-        // Subir los locales que faltan en la nube.
-        const porSubir = locales.filter((p) => !remotosPorId.has(p.id));
-        if (porSubir.length > 0) {
+        const { subir } = fusionarPlanes(await this.deps.planes.listarTodos(usuarioId), remotos);
+        if (subir.length > 0) {
             const batch = dbApi.writeBatch(db);
-            for (const p of porSubir) {
-                const ref = dbApi.doc(db, "usuarios", this.uid, "planes", p.id);
-                batch.set(ref, this.aPlano(p));
-            }
+            for (const p of subir)
+                batch.set(dbApi.doc(db, "usuarios", this.uid, "planes", p.id), this.aPlano(p));
             await batch.commit();
+        }
+    }
+    async leerParchePlanes() {
+        try {
+            const r = await fetch("planes-parche.json", { cache: "no-store" });
+            return r.ok ? (await r.json()) : null;
+        }
+        catch {
+            return null;
         }
     }
     // ------------------------------------------------------------------

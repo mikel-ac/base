@@ -10,6 +10,7 @@ import type { Material } from "../domain/entities/tipos.js";
 import { uuid } from "../core/util.js";
 import { candidatosSustitucion } from "../domain/usecases/sustituir-ejercicio.js";
 import { abrirSelectorSustitucion } from "./selector-sustitucion.js";
+import { activarReordenar } from "./reordenar.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import type { Ctx, Nav } from "./main.js";
 
@@ -264,7 +265,7 @@ export function montarDisenador(
     const pri = raiz.querySelector<HTMLElement>("#ds-prin");
     const tot = raiz.querySelector<HTMLElement>("#ds-total");
     if (cal) cal.innerHTML = htmlBloque("calentamiento", "Calentamiento");
-    if (pri) pri.innerHTML = htmlBloque("principal", "Principal");
+    if (pri) pri.innerHTML = htmlBloque("principal", circuito ? "La serie" : "Principal");
     if (tot) tot.textContent = `~${minutosEstimados()} min`;
   }
 
@@ -430,86 +431,6 @@ export function montarDisenador(
     document.querySelector(".velo")?.remove();
   }
 
-  // ---------- arrastrar para reordenar (Pointer Events, táctil + ratón) ----------
-  let arrastre: {
-    bloque: Bloque;
-    desdeIndice: number;
-    fila: HTMLElement;
-    fantasma: HTMLElement;
-    contenedor: HTMLElement;
-    offsetY: number;
-  } | null = null;
-
-  function iniciarArrastre(ev: PointerEvent, asa: HTMLElement): void {
-    const fila = asa.closest<HTMLElement>(".ds-item");
-    if (!fila) return;
-    const b = fila.dataset["bloque"] as Bloque;
-    const contenedor = raiz.querySelector<HTMLElement>(`.ds-lista[data-lista="${b}"]`);
-    if (!contenedor) return;
-    const indice = Number(fila.dataset["indice"]);
-
-    const rect = fila.getBoundingClientRect();
-    const fantasma = fila.cloneNode(true) as HTMLElement;
-    fantasma.classList.add("ds-fantasma");
-    fantasma.style.width = `${rect.width}px`;
-    fantasma.style.left = `${rect.left}px`;
-    fantasma.style.top = `${rect.top}px`;
-    document.body.appendChild(fantasma);
-    fila.classList.add("ds-arrastrando");
-
-    arrastre = {
-      bloque: b,
-      desdeIndice: indice,
-      fila,
-      fantasma,
-      contenedor,
-      offsetY: ev.clientY - rect.top,
-    };
-    asa.setPointerCapture(ev.pointerId);
-    ev.preventDefault();
-  }
-
-  function moverArrastre(ev: PointerEvent): void {
-    if (!arrastre) return;
-    arrastre.fantasma.style.top = `${ev.clientY - arrastre.offsetY}px`;
-
-    // Encontrar sobre qué fila está el puntero dentro del mismo bloque.
-    const filas = Array.from(
-      arrastre.contenedor.querySelectorAll<HTMLElement>(".ds-item:not(.ds-arrastrando)")
-    );
-    let insertarAntesDe: HTMLElement | null = null;
-    for (const f of filas) {
-      const r = f.getBoundingClientRect();
-      if (ev.clientY < r.top + r.height / 2) {
-        insertarAntesDe = f;
-        break;
-      }
-    }
-    if (insertarAntesDe) arrastre.contenedor.insertBefore(arrastre.fila, insertarAntesDe);
-    else arrastre.contenedor.appendChild(arrastre.fila);
-  }
-
-  function soltarArrastre(): void {
-    if (!arrastre) return;
-    const { bloque, desdeIndice, fila, fantasma, contenedor } = arrastre;
-    fantasma.remove();
-    fila.classList.remove("ds-arrastrando");
-
-    // Nuevo índice = posición del elemento arrastrado entre las filas del DOM.
-    const filas = Array.from(contenedor.querySelectorAll<HTMLElement>(".ds-item"));
-    const hasta = filas.indexOf(fila);
-    arrastre = null;
-
-    if (hasta < 0 || hasta === desdeIndice) {
-      refrescarBloques();
-      return;
-    }
-    const arr = lista(bloque);
-    const [movida] = arr.splice(desdeIndice, 1);
-    if (movida) arr.splice(hasta, 0, movida);
-    refrescarBloques();
-  }
-
   // ---------- steppers ----------
   function ajustarTiempo(campo: "workSec" | "restSec", dir: "+" | "-"): void {
     const delta = dir === "+" ? LIMITES.paso : -LIMITES.paso;
@@ -555,6 +476,7 @@ export function montarDisenador(
     try {
       await app.stores.planes.guardarFijo(usuario.id, n, fijo, editId);
       aviso(editId ? "Entrenamiento actualizado." : "Entrenamiento guardado.");
+      void app.sync.sincronizar();
       nav.aPlanes();
     } catch {
       aviso("No se pudo guardar el entrenamiento.");
@@ -657,11 +579,6 @@ export function montarDisenador(
     }
   }
 
-  function alPointerDown(ev: PointerEvent): void {
-    const asa = (ev.target as HTMLElement).closest<HTMLElement>("[data-asa]");
-    if (asa) iniciarArrastre(ev, asa);
-  }
-
   function alNombreInput(ev: Event): void {
     nombre = (ev.target as HTMLInputElement).value;
   }
@@ -669,10 +586,12 @@ export function montarDisenador(
   pintar();
 
   raiz.addEventListener("click", alPulsar);
-  raiz.addEventListener("pointerdown", alPointerDown);
-  raiz.addEventListener("pointermove", moverArrastre);
-  raiz.addEventListener("pointerup", soltarArrastre);
-  raiz.addEventListener("pointercancel", soltarArrastre);
+  const quitarArrastre = activarReordenar(raiz, { fila: ".ds-item", lista: ".ds-lista" }, (cont, desde, hasta) => {
+    const arr = lista(cont.dataset["lista"] as Bloque);
+    const [movida] = arr.splice(desde, 1);
+    if (movida) arr.splice(hasta, 0, movida);
+    refrescarBloques();
+  });
   raiz.addEventListener("input", (ev) => {
     if ((ev.target as HTMLElement).id === "ds-nombre") alNombreInput(ev);
   });
@@ -689,11 +608,7 @@ export function montarDisenador(
   return () => {
     raiz.classList.remove("sin-nav");
     raiz.removeEventListener("click", alPulsar);
-    raiz.removeEventListener("pointerdown", alPointerDown);
-    raiz.removeEventListener("pointermove", moverArrastre);
-    raiz.removeEventListener("pointerup", soltarArrastre);
-    raiz.removeEventListener("pointercancel", soltarArrastre);
+    quitarArrastre();
     document.querySelector(".velo")?.remove();
-    document.querySelector(".ds-fantasma")?.remove();
   };
 }
