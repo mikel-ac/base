@@ -999,6 +999,14 @@
     "movilidad_cadera",
     "rotacion_toracica"
    ]
+  },
+  {
+   "id": "2026-12-22-video-gemelos",
+   "cambios": {
+    "user_r2_gemelos_de_pie": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-gemelos-de-pie.mp4"
+    }
+   }
   }
  ]
 }
