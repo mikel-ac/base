@@ -1015,6 +1015,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-lateral-goma.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-22-video-puente-1p",
+   "cambios": {
+    "user_r2_puente_una_pierna": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/puente-gluteo-una-pierna.mp4"
+    }
+   }
   }
  ]
 }
