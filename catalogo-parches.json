@@ -829,6 +829,176 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/estiramiento-isquio.mp4"
     }
    ]
+  },
+  {
+   "id": "2026-12-22-anadidos",
+   "nuevos": [
+    {
+     "id": "user_r2_remo_una_mano",
+     "nombre": "Remo con goma a una mano",
+     "tipo": "fuerza",
+     "patron": "tiron",
+     "musculos": [
+      "espalda",
+      "biceps"
+     ],
+     "materiales": [
+      "goma_mangos",
+      "banda"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Goma anclada delante, tronco erguido"
+      }
+     ],
+     "claves": [
+      "Goma anclada delante, tronco erguido",
+      "Tira llevando el codo atrás pegado al cuerpo",
+      "Junta el omóplato y vuelve despacio"
+     ],
+     "evita": "Girar el tronco para tirar más.",
+     "consejo": "Trabajar un lado cada vez corrige descompensaciones.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": true
+    },
+    {
+     "id": "user_r2_elevacion_lateral",
+     "nombre": "Elevación lateral con goma",
+     "tipo": "fuerza",
+     "patron": "empuje",
+     "musculos": [
+      "hombro"
+     ],
+     "materiales": [
+      "goma_mangos",
+      "banda"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Pisa la goma, brazos a los lados"
+      }
+     ],
+     "claves": [
+      "Pisa la goma, brazos a los lados",
+      "Sube los brazos abiertos hasta la altura del hombro",
+      "Baja despacio sin soltar la tensión"
+     ],
+     "evita": "Encoger los hombros hacia las orejas.",
+     "consejo": "Poca resistencia y buena técnica: el hombro es pequeño.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "tren_superior",
+     "porLados": false
+    },
+    {
+     "id": "user_r2_puente_una_pierna",
+     "nombre": "Puente de glúteo a una pierna",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "gluteo",
+      "isquios"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Boca arriba, un pie apoyado y la otra pierna estirada"
+      }
+     ],
+     "claves": [
+      "Boca arriba, un pie apoyado y la otra pierna estirada",
+      "Empuja con el talón y sube la cadera",
+      "Cadera nivelada, sin que caiga de un lado"
+     ],
+     "evita": "Arquear la lumbar arriba: el glúteo hace el trabajo.",
+     "consejo": "",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": true
+    },
+    {
+     "id": "user_r2_gemelos_de_pie",
+     "nombre": "Elevación de gemelos de pie",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "gemelo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Pies a la anchura de la cadera"
+      }
+     ],
+     "claves": [
+      "Pies a la anchura de la cadera",
+      "Sube de puntillas lo más alto posible",
+      "Baja despacio hasta apoyar el talón"
+     ],
+     "evita": "Rebotar abajo: controla la bajada.",
+     "consejo": "Apóyate en una pared si pierdes el equilibrio.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": false
+    },
+    {
+     "id": "user_r2_sentadilla_pared",
+     "nombre": "Sentadilla en pared",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "cuadriceps",
+      "gluteo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Espalda apoyada en la pared"
+      }
+     ],
+     "claves": [
+      "Espalda apoyada en la pared",
+      "Baja hasta que las rodillas formen 90°",
+      "Aguanta con el peso en los talones"
+     ],
+     "evita": "Que las rodillas pasen hacia dentro.",
+     "consejo": "Por tiempo: aguanta toda la ventana de trabajo.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": false
+    }
+   ],
+   "borrar": [
+    "movilidad_cadera",
+    "rotacion_toracica"
+   ]
   }
  ]
 }
