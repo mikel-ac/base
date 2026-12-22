@@ -1049,6 +1049,14 @@
    "borrar": [
     "movilidad_tobillo_tabla"
    ]
+  },
+  {
+   "id": "2026-12-22-video-balanceo",
+   "cambios": {
+    "cal_balanceos_pierna": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/balanceo-pierna-frontal.mp4"
+    }
+   }
   }
  ]
 }
