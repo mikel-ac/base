@@ -14,7 +14,7 @@
      la copia guardada. No cambian con el código y pesan mucho. La lista
      previa los descarga enteros en segundo plano; luego el <video> pide
      trozos (Range) y se le sirven desde la copia guardada. */
-const APP_CACHE = "base-v50";
+const APP_CACHE = "base-v51";
 const MEDIA_CACHE = "base-media";
 const CORE = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",

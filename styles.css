@@ -1135,3 +1135,16 @@ body { font-family: var(--fb); font-size: 15px; letter-spacing: 0; }
 .sel-panel { overscroll-behavior: contain; }
 .faltan { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--ink); font-size: 13px; margin: 4px 0; }
 .faltan .link { flex: none; font-weight: 800; color: var(--accent-ink); }
+
+/* ---------- Subida de vídeos (Gestor) ---------- */
+.subida-zona { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 12px; padding: 18px 14px; border: 1.5px dashed var(--line); border-radius: 10px; text-align: center; cursor: pointer; background: var(--card); }
+.subida-zona.encima { border-color: var(--accent); background: var(--accent-soft); }
+.subida-t { font-weight: 800; font-size: 15px; }
+.subida-lista { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.subida-fila { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.subida-arch { font-size: 14px; font-weight: 700; word-break: break-all; }
+.subida-estado { font-size: 13px; color: var(--accent-ink); font-weight: 600; min-height: 0; }
+.pend-fila { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.pend-fila .histrow { border-bottom: 0 !important; }
+.pend-yt { align-self: flex-start; font-size: 13px; font-weight: 700; color: var(--accent-ink); padding: 0 0 12px; }
+.pasos-llave { margin: 6px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.55; }

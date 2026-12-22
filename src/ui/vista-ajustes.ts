@@ -12,9 +12,10 @@ import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
 import { guardarOverride, actualizarAnadido, esAnadido } from "../data/overrides.js";
 import { inferirMusculos } from "../domain/usecases/inferir-musculos.js";
 import type { Musculo } from "../domain/entities/musculos.js";
-import { confirmarResumen } from "./dialogo.js";
+import { confirmarResumen, confirmar } from "./dialogo.js";
 import { htmlNav, manejarNav } from "./nav.js";
 import { VERSION_APP } from "./version.js";
+import { leerTokenGithub, guardarTokenGithub, probarTokenGithub } from "../data/github-media.js";
 import { habitualDe, type EntrenoHabitual } from "../domain/entities/usuario.js";
 import { ENFOQUES_DIA } from "../domain/usecases/generar-circuito.js";
 import { reiniciarHoy } from "./vista-inicio.js";
@@ -218,6 +219,8 @@ export function montarAjustes(ctx: Ctx, nav: Nav): () => void {
         <div id="bloque-cuenta-inner">${htmlBloqueCuenta()}</div>
       </details>
 
+      ${app.sync.catalogoSoloLectura() ? "" : htmlSubida()}
+
       <div>
         <p class="lbl">Ejercicios y herramientas</p>
         <button class="btn wide" data-accion="gestor">Gestor de ejercicios</button>
@@ -273,6 +276,29 @@ ${app.sync.catalogoSoloLectura() ? "" : `        <button class="btn wide" data-a
       </div>`;
   }
 
+  /** Subida de vídeos: la llave de GitHub de ESTE dispositivo. */
+  function htmlSubida(): string {
+    const hay = !!leerTokenGithub();
+    return `
+      <details class="cuenta-plegable" ${hay ? "" : ""}>
+        <summary>Subida de vídeos ${hay ? "· activada en este dispositivo" : ""}</summary>
+        ${hay
+          ? `<p class="hint">Puedes arrastrar vídeos al Gestor de ejercicios y se suben solos a la web.</p>
+             <button class="btn wide" data-accion="quitar-llave">Quitar llave de este dispositivo</button>`
+          : `<p class="hint" style="margin-top:10px">Para subir vídeos desde la app hace falta una llave de GitHub, una vez por dispositivo:</p>
+             <ol class="pasos-llave">
+               <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → nueva llave</a>.</li>
+               <li><b>Nombre</b>: por ejemplo "Base · MacBook". <b>Caducidad</b>: 1 año.</li>
+               <li><b>Repository access</b>: "Only select repositories" → <b>base</b>.</li>
+               <li><b>Permissions</b> → Repository → <b>Contents</b>: "Read and write".</li>
+               <li><b>Generate token</b>, cópiala y pégala aquí.</li>
+             </ol>
+             <input id="a-llave" class="field" type="password" placeholder="github_pat_…" autocomplete="off" style="margin-top:8px" />
+             <button class="btn primary wide" data-accion="guardar-llave" style="margin-top:8px">Guardar llave</button>
+             <p class="hint">Se guarda solo en este dispositivo y únicamente permite subir archivos al repositorio de Base.</p>`}
+      </details>`;
+  }
+
   function guardarHabitual(cambios: Partial<EntrenoHabitual>): void {
     if (!usuario) return;
     const h = { ...habitualDe(usuario), ...cambios };
@@ -317,6 +343,33 @@ ${app.sync.catalogoSoloLectura() ? "" : `        <button class="btn wide" data-a
       void cerrarSesion()
         .then(() => aviso("Sesión cerrada."))
         .catch(() => aviso("No se pudo cerrar sesión."));
+      return;
+    }
+    if (d["accion"] === "guardar-llave") {
+      const valor = raiz.querySelector<HTMLInputElement>("#a-llave")?.value.trim() ?? "";
+      if (!valor) { aviso("Pega primero la llave."); return; }
+      aviso("Comprobando la llave…");
+      void probarTokenGithub(valor).then((r) => {
+        if (!r.ok) { aviso(r.motivo ?? "La llave no funciona."); return; }
+        guardarTokenGithub(valor);
+        aviso("Llave guardada. Ya puedes subir vídeos desde el Gestor.");
+        pintar();
+      });
+      return;
+    }
+    if (d["accion"] === "quitar-llave") {
+      void confirmar({
+        titulo: "¿Quitar la llave?",
+        texto: "Este dispositivo dejará de poder subir vídeos. Para anularla del todo, bórrala también en GitHub.",
+        aceptar: "Quitar",
+        cancelar: "Cancelar",
+        peligro: true,
+      }).then((ok) => {
+        if (!ok) return;
+        guardarTokenGithub(null);
+        aviso("Llave quitada de este dispositivo.");
+        pintar();
+      });
       return;
     }
     if (d["accion"] === "recomprobar-dueno") {

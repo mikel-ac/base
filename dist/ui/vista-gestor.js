@@ -2,6 +2,7 @@ import { ZONAS_TRABAJO, ZONA_TRABAJO_ETIQUETA, MATERIALES_UI, materialUIActivo, 
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import { guardarOverride, zonaTrabajoDe, esAnadido, crearEjercicioUsuario, actualizarAnadido, eliminarEjercicio, patronDesde, exportarTextos, importarTextos, } from "../data/overrides.js";
 import { tieneVideo } from "./detalle-ejercicio.js";
+import { leerTokenGithub, subirVideoGithub, nombreArchivoPara, parecido } from "../data/github-media.js";
 import { leerOcultos, fijarOcultos } from "../data/ocultos.js";
 import { urlMediaUsuario, guardarMediaUsuario, borrarMediaUsuario, exportarMedios, importarMedios } from "../data/media-usuario.js";
 import { leerColoresGoma } from "../data/colores-goma.js";
@@ -85,14 +86,15 @@ export function montarGestor(ctx, nav) {
                 continue;
             cuerpo += `<p class="dayh">${TIPO_ETIQUETA[g]}</p>`;
             cuerpo += delGrupo
-                .map((e) => `<button class="histrow" data-editar="${e.id}">
+                .map((e) => `${soloSinVideo ? `<div class="pend-fila">` : ""}<button class="histrow" data-editar="${e.id}">
             <div class="hr-main">
               <div class="hr-f">${esc(e.nombre)}${esAnadido(e.id) ? ' <span class="etq">propio</span>' : ""}${ocultos.has(e.id) ? ' <span class="etq">oculto</span>' : ""}</div>
               <div class="hr-s">${ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)]}${e.porLados ? " · dos lados" : ""}${e.materiales.length > 0 ? " · " + textoMaterial(e.materiales) : ""}${sinVideo.has(e.id) ? ' · <span class="fila-video">sin vídeo</span>' : ""}</div>
-              ${soloSinVideo ? `<div class="hr-s">Archivo esperado: <code>media/${esc(e.id)}.mp4</code></div>` : ""}
             </div>
             <span class="chev">›</span>
-          </button>`)
+          </button>${soloSinVideo
+                ? `<a class="pend-yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.nombre + " ejercicio")}" target="_blank" rel="noopener">Buscar en YouTube</a></div>`
+                : ""}`)
                 .join("");
         }
         cont.innerHTML = cuerpo;
@@ -120,7 +122,13 @@ export function montarGestor(ctx, nav) {
         <button class="chip ${soloSinVideo ? "on" : ""}" data-accion="f-sinvideo">${videoComprobado ? `Sin vídeo (${sinVideo.size})` : "Sin vídeo (comprobando…)"}</button>
         <button class="chip ${soloOcultos ? "on" : ""}" data-accion="f-ocultos">Ocultos (${ocultos.size})</button>
       </div>
-      ${soloSinVideo ? `<p class="hint">Sube a la carpeta <code>media/</code> de la web un vídeo con el nombre que pone en cada ejercicio y aparecerá solo. También puedes pegar su URL dentro del ejercicio.</p>` : ""}
+      ${soloLectura ? "" : leerTokenGithub()
+            ? `<label class="subida-zona" id="g-zona-subida">
+             <input id="g-subir-varios" type="file" accept="video/*" multiple hidden />
+             <span class="subida-t">Arrastra aquí tus vídeos</span>
+             <span class="hint" style="margin:0">o toca para elegirlos · la app los empareja con sus ejercicios y los sube a la web</span>
+           </label>`
+            : soloSinVideo ? `<p class="hint">Para subir vídeos desde aquí, añade tu llave de GitHub en Ajustes → Subida de vídeos.</p>` : ""}
       <input id="g-buscar" class="field" type="search" placeholder="Buscar por nombre…" value="${esc(busca)}" style="margin-top:12px" autocomplete="off" />
       <p class="lbl" style="margin-top:12px">Filtrar por tipo</p>
       <div class="chips" id="g-ftipo">${chipsTipo}</div>
@@ -443,6 +451,11 @@ export function montarGestor(ctx, nav) {
             t.value = "";
             return;
         }
+        if (t.id === "g-subir-varios" && t.files && t.files.length > 0) {
+            emparejarYSubir([...t.files]);
+            t.value = "";
+            return;
+        }
         if (!editandoId || !t.files || t.files.length === 0)
             return;
         const archivo = t.files[0];
@@ -452,11 +465,134 @@ export function montarGestor(ctx, nav) {
             aviso("Imagen guardada");
         }
         else if (t.id === "g-file-vid") {
-            await guardarMediaUsuario(editandoId, "video", archivo);
-            await pintarMediaPrev();
-            aviso("Vídeo guardado");
+            if (leerTokenGithub() && !soloLectura) {
+                // Con llave: el vídeo va a la web, para todos.
+                try {
+                    aviso("Subiendo vídeo…");
+                    const ruta = await subirVideoGithub(nombreArchivoPara(editandoId, archivo), archivo);
+                    guardarOverride(editandoId, { urlMedia: ruta });
+                    const campo = raiz.querySelector("#g-urlmedia");
+                    if (campo)
+                        campo.value = ruta;
+                    sinVideo.delete(editandoId);
+                    void ctx.app.sync.sincronizar();
+                    aviso("Vídeo subido. En 1-2 minutos estará en todos los móviles.");
+                    // Mientras GitHub lo publica, se ve la copia local.
+                    await guardarMediaUsuario(editandoId, "video", archivo);
+                    await pintarMediaPrev();
+                }
+                catch (err) {
+                    aviso(err.message);
+                }
+            }
+            else {
+                await guardarMediaUsuario(editandoId, "video", archivo);
+                await pintarMediaPrev();
+                aviso("Vídeo guardado en este dispositivo");
+            }
         }
         t.value = "";
+    }
+    /**
+     * SUBIDA EN LOTE: empareja cada archivo con el ejercicio de nombre más
+     * parecido (los que no tienen vídeo, primero), deja corregirlo y sube.
+     */
+    function emparejarYSubir(archivos) {
+        const videos = archivos.filter((f) => /^video\//.test(f.type) || /\.(mp4|webm|m4v|mov)$/i.test(f.name));
+        if (videos.length === 0) {
+            aviso("Eso no parecen vídeos.");
+            return;
+        }
+        const todos = [...items].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+        const propuesta = videos.map((f) => {
+            let mejor = null;
+            let nota = 0;
+            for (const e of items) {
+                const p = parecido(f.name, e.nombre) + (sinVideo.has(e.id) ? 0.05 : 0);
+                if (p > nota) {
+                    nota = p;
+                    mejor = e;
+                }
+            }
+            return { f, id: nota >= 0.5 && mejor ? mejor.id : "" };
+        });
+        const velo = document.createElement("div");
+        velo.className = "velo";
+        const opciones = (sel) => `<option value="">— Elige ejercicio —</option>` +
+            todos.map((e) => `<option value="${esc(e.id)}" ${e.id === sel ? "selected" : ""}>${esc(e.nombre)}${sinVideo.has(e.id) ? " · sin vídeo" : ""}</option>`).join("");
+        velo.innerHTML = `
+      <div class="panel" role="dialog" aria-label="Subir vídeos">
+        <div class="panel-hd"><h2>Subir ${videos.length} ${videos.length === 1 ? "vídeo" : "vídeos"}</h2><button class="panel-x" data-x aria-label="Cerrar">✕</button></div>
+        <p class="sub">Revisa a qué ejercicio va cada uno.</p>
+        <div class="subida-lista">
+          ${propuesta.map((p, i) => `
+            <div class="subida-fila">
+              <div class="subida-arch">${esc(p.f.name)} <span class="hint" style="margin:0">· ${(p.f.size / 1048576).toFixed(1)} MB</span></div>
+              <select class="field" data-i="${i}">${opciones(p.id)}</select>
+              <div class="subida-estado" data-estado="${i}"></div>
+            </div>`).join("")}
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" data-x>Cancelar</button>
+          <button class="btn primary" data-subir>Subir</button>
+        </div>
+      </div>`;
+        document.body.appendChild(velo);
+        velo.addEventListener("change", (ev) => {
+            const sel = ev.target;
+            const i = Number(sel.dataset["i"]);
+            if (propuesta[i])
+                propuesta[i].id = sel.value;
+        });
+        velo.addEventListener("click", async (ev) => {
+            const el = ev.target;
+            if (el === velo || el.closest("[data-x]")) {
+                velo.remove();
+                return;
+            }
+            if (!el.closest("[data-subir]"))
+                return;
+            const boton = el.closest("[data-subir]");
+            const pendientes = propuesta.filter((p) => p.id);
+            if (pendientes.length === 0) {
+                aviso("Elige el ejercicio de cada vídeo.");
+                return;
+            }
+            boton.disabled = true;
+            let hechos = 0;
+            for (let i = 0; i < propuesta.length; i++) {
+                const p = propuesta[i];
+                const estado = velo.querySelector(`[data-estado="${i}"]`);
+                if (!p.id) {
+                    if (estado)
+                        estado.textContent = "Sin ejercicio: no se sube.";
+                    continue;
+                }
+                if (estado)
+                    estado.textContent = "Subiendo…";
+                try {
+                    const ruta = await subirVideoGithub(nombreArchivoPara(p.id, p.f), p.f);
+                    guardarOverride(p.id, { urlMedia: ruta });
+                    await guardarMediaUsuario(p.id, "video", p.f); // se ve ya, mientras GitHub lo publica
+                    sinVideo.delete(p.id);
+                    hechos++;
+                    if (estado)
+                        estado.textContent = "✓ Subido";
+                }
+                catch (err) {
+                    if (estado)
+                        estado.textContent = err.message;
+                }
+            }
+            if (hechos > 0)
+                void ctx.app.sync.sincronizar();
+            boton.disabled = false;
+            boton.textContent = "Hecho";
+            boton.removeAttribute("data-subir");
+            boton.setAttribute("data-x", "");
+            aviso(`${hechos} ${hechos === 1 ? "vídeo subido" : "vídeos subidos"}. En 1-2 minutos estarán en todos los móviles.`);
+            pintarLista();
+        });
     }
     function alPulsar(ev) {
         const boton = ev.target.closest("button");
@@ -624,6 +760,27 @@ export function montarGestor(ctx, nav) {
     }
     raiz.addEventListener("click", alPulsar);
     raiz.addEventListener("change", (ev) => void alCambiar(ev));
+    // Arrastrar vídeos desde el Finder a la lista del Gestor.
+    function alArrastrar(ev) {
+        if (editandoId || soloLectura || !leerTokenGithub())
+            return;
+        if (!ev.dataTransfer?.types.includes("Files"))
+            return;
+        ev.preventDefault();
+        raiz.querySelector("#g-zona-subida")?.classList.add("encima");
+    }
+    function alSoltar(ev) {
+        if (editandoId || soloLectura || !leerTokenGithub())
+            return;
+        raiz.querySelector("#g-zona-subida")?.classList.remove("encima");
+        const archivos = ev.dataTransfer?.files;
+        if (!archivos || archivos.length === 0)
+            return;
+        ev.preventDefault();
+        emparejarYSubir([...archivos]);
+    }
+    raiz.addEventListener("dragover", alArrastrar);
+    raiz.addEventListener("drop", alSoltar);
     raiz.addEventListener("input", (ev) => void alCambiar(ev));
     render();
     void comprobarVideos();
@@ -639,6 +796,8 @@ export function montarGestor(ctx, nav) {
         });
     }
     return () => {
+        raiz.removeEventListener("dragover", alArrastrar);
+        raiz.removeEventListener("drop", alSoltar);
         raiz.removeEventListener("click", alPulsar);
         raiz.classList.remove("sin-nav");
     };
