@@ -1073,6 +1073,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/rotaciones-cadera-2.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-22-video-gemelos-tabla",
+   "cambios": {
+    "gemelos_tabla": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/gemelos-tabla.mp4"
+    }
+   }
   }
  ]
 }
