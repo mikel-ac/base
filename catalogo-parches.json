@@ -1029,6 +1029,12 @@
    "borrar": [
     "user_r2_remo_una_mano"
    ]
+  },
+  {
+   "id": "2026-12-22-quitar-sentadilla-pared",
+   "borrar": [
+    "user_r2_sentadilla_pared"
+   ]
   }
  ]
 }
