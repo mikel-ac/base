@@ -1057,6 +1057,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/balanceo-pierna-frontal.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-22-video-rot-cadera",
+   "cambios": {
+    "cal_rotaciones_cadera": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/rotaciones-cadera.mp4"
+    }
+   }
   }
  ]
 }
