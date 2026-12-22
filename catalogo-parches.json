@@ -1035,6 +1035,14 @@
    "borrar": [
     "user_r2_sentadilla_pared"
    ]
+  },
+  {
+   "id": "2026-12-22-video-boxeo",
+   "cambios": {
+    "boxeo_sombra": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/boxeo-sombra.mp4"
+    }
+   }
   }
  ]
 }
