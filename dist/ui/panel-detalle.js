@@ -155,14 +155,16 @@ guardarComoPlan) {
     function render() {
         const c = plan.circuito;
         velo.innerHTML = `
-      <div class="panel" role="dialog" aria-label="Lista del entrenamiento">
+      <div class="panel panel-lista" role="dialog" aria-label="Lista del entrenamiento">
         <div class="panel-hd">
           <h2>${esc(titulo)}</h2>
           <button class="panel-x" data-accion="cerrar-panel" aria-label="Cerrar">✕</button>
         </div>
         <p class="sub">${esc(resumen())}</p>
         <p class="sub lista-ayuda">Toca un nombre para ver el vídeo · ⠿ mover · ⟳ cambiar · ✕ quitar</p>
-        ${plan.calentamiento.length > 0 ? `<h3>Calentamiento</h3><ol class="lista-ej" data-lista="calentamiento">${filas("calentamiento")}</ol>` : ""}
+        <div class="lista-cols">
+        ${plan.calentamiento.length > 0 ? `<div><h3>Calentamiento</h3><ol class="lista-ej" data-lista="calentamiento">${filas("calentamiento")}</ol></div>` : ""}
+        <div>
         <h3>${c ? `La serie · se repite ${c.vueltas} ${c.vueltas === 1 ? "vez" : "veces"}` : `Entrenamiento (${plan.principal.length})`}</h3>
         <ol class="lista-ej" data-lista="principal">${filas("principal")}</ol>
         <button class="btn wide anadir-ej" data-accion="anadir">+ Añadir un ejercicio</button>
@@ -173,6 +175,8 @@ guardarComoPlan) {
                 ? `<div class="faltan"><span>${faltan === 1 ? "Falta 1 ejercicio" : `Faltan ${faltan} ejercicios`} para completar la serie de ${plan.circuito?.minutosPorVuelta} min.</span><button class="link" data-accion="rellenar">Completar</button></div>`
                 : pistaDuracion();
         })()}
+        </div>
+        </div>
         ${guardarComoPlan ? `<button class="link guardar-plan" data-accion="guardar-plan">Guardar esta lista como plan</button>` : ""}
         <div class="row">
           ${regenerar === null ? "" : `<button class="btn" data-accion="regenerar">Otra lista</button>`}

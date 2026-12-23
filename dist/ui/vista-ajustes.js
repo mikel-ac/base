@@ -161,6 +161,8 @@ export function montarAjustes(ctx, nav) {
             .join("");
         raiz.innerHTML = `
       <h1 class="scr-title">Ajustes</h1>
+      <div class="grupo aj-cols">
+      <div class="grupo">
 
       <div>
         <p class="lbl">Perfil</p>
@@ -181,6 +183,8 @@ export function montarAjustes(ctx, nav) {
       </div>
 
       ${htmlHabitual(habitualDe(u))}
+      </div>
+      <div class="grupo">
 
 
       <div>
@@ -213,6 +217,8 @@ ${app.sync.catalogoSoloLectura() ? "" : `        <button class="btn wide" data-a
         <p class="hint">Rellena los músculos de los ejercicios que no los tengan, deduciéndolos del nombre. No toca los que ya estén asignados.</p>
         <button class="btn wide" data-accion="colores-goma" style="margin-top:10px">Colores de goma</button>
         <p class="hint">Editar la lista de colores que puedes asignar a los ejercicios con gomas.</p>`}
+      </div>
+      </div>
       </div>
       <p class="hint" style="text-align:center;margin-top:18px">Base · versión ${VERSION_APP}</p>
       ${htmlNav("ajustes")}

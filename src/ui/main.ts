@@ -150,4 +150,19 @@ async function arrancar(): Promise<void> {
   }
 }
 
+/* Teclado (escritorio): Escape cierra el panel o la ficha de encima.
+   Los diálogos propios gestionan su Escape y no llegan aquí. */
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  const capas = document.querySelectorAll<HTMLElement>("body > .velo, body > .pantalla-full");
+  const capa = capas[capas.length - 1];
+  if (!capa) return;
+  ev.preventDefault();
+  const cerrar = capa.querySelector<HTMLElement>(
+    "[data-accion='cerrar-detalle'], [data-accion='cerrar-panel'], [data-accion='cancelar'], [data-accion='cerrar-sel'], [data-accion='cerrar-sesion'], [data-accion='cancelar-edicion'], [data-x]"
+  );
+  if (cerrar) cerrar.click();
+  else capa.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
+
 void arrancar();

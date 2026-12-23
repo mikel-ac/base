@@ -112,4 +112,20 @@ async function arrancar() {
         raiz.innerHTML = `<p class="cargando">${esc(e instanceof Error ? e.message : "No se pudo arrancar la app.")}</p>`;
     }
 }
+/* Teclado (escritorio): Escape cierra el panel o la ficha de encima.
+   Los diálogos propios gestionan su Escape y no llegan aquí. */
+document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape")
+        return;
+    const capas = document.querySelectorAll("body > .velo, body > .pantalla-full");
+    const capa = capas[capas.length - 1];
+    if (!capa)
+        return;
+    ev.preventDefault();
+    const cerrar = capa.querySelector("[data-accion='cerrar-detalle'], [data-accion='cerrar-panel'], [data-accion='cancelar'], [data-accion='cerrar-sel'], [data-accion='cerrar-sesion'], [data-accion='cancelar-edicion'], [data-x]");
+    if (cerrar)
+        cerrar.click();
+    else
+        capa.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
 void arrancar();

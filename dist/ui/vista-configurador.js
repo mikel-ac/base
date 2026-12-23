@@ -2,6 +2,7 @@ import { NIVEL_MAX, NIVEL_MIN, TODAS_ZONAS, MATERIALES_UI, materialUIActivo, alt
 import { numEjerciciosPara } from "../domain/usecases/generar-sesion.js";
 import { clamp, redondear2 } from "../core/util.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
+import { htmlNav, manejarNav } from "./nav.js";
 import { mostrarDetallePlan } from "./panel-detalle.js";
 import { confirmarResumen, pedirTexto } from "./dialogo.js";
 import { ENFOQUES_DIA, generarPlanSeries } from "../domain/usecases/generar-circuito.js";
@@ -72,6 +73,7 @@ export function montarConfigurador(ctx, nav) {
       </div>`;
         const numEjercicios = numEjerciciosPara(s.durMin, s.workSec, s.restSec);
         raiz.innerHTML = `
+      ${htmlNav("inicio")}
       <button class="back" data-accion="volver">← Inicio</button>
       <h1 class="scr-title">Sesión corrida</h1>
       <p class="hint" style="margin-top:-4px">Ejercicios encadenados, sin repetir series. Para entrenar por series, usa Inicio.</p>
@@ -159,6 +161,8 @@ export function montarConfigurador(ctx, nav) {
     function alPulsar(ev) {
         const boton = ev.target.closest("button");
         if (!boton || !usuario)
+            return;
+        if (manejarNav(boton, nav, null))
             return;
         const u = usuario;
         const d = boton.dataset;

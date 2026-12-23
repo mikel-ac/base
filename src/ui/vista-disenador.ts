@@ -13,6 +13,9 @@ import { abrirSelectorSustitucion } from "./selector-sustitucion.js";
 import { activarReordenar } from "./reordenar.js";
 import { animarEntrada, aviso, esc } from "./comunes.js";
 import type { Ctx, Nav } from "./main.js";
+import { htmlNav, manejarNav } from "./nav.js";
+import { confirmar } from "./dialogo.js";
+import { mostrarDetalleEjercicio } from "./detalle-ejercicio.js";
 
 /**
  * DISEÑADOR DE ENTRENAMIENTOS "A MEDIDA".
@@ -138,7 +141,7 @@ export function montarDisenador(
     return `
       <div class="ds-item" data-bloque="${b}" data-indice="${indice}" data-linea="${esc(linea.lineaId)}">
         <button class="ds-asa" data-asa aria-label="Arrastrar para reordenar">⠿</button>
-        <div class="ds-item-main">
+        <div class="ds-item-main"${e ? ' data-ver title="Ver el ejercicio"' : ""}>
           <div class="ds-item-nombre">${nombreEj}</div>
           <div class="ds-item-sub">${esc(sub)}</div>
         </div>
@@ -164,7 +167,13 @@ export function montarDisenador(
   function pintar(): void {
     raiz.innerHTML = `
       <button class="back" data-accion="volver">← Planes</button>
-      <h1 class="scr-title">${editId ? "Editar entrenamiento" : "Diseñar entrenamiento"}</h1>
+      <div class="grupo cab-pc ds-cab">
+        <h1 class="scr-title">${editId ? "Editar entrenamiento" : "Diseñar entrenamiento"}</h1>
+        <button class="btn primary solo-pc" data-accion="guardar">Guardar entrenamiento</button>
+      </div>
+
+      <div class="grupo ds-cols">
+      <div class="grupo ds-ajustes">
 
       <input id="ds-nombre" class="field" type="text" placeholder="Nombre del entrenamiento…"
              value="${esc(nombre)}" autocomplete="off" style="margin-top:4px" />
@@ -244,13 +253,18 @@ export function montarDisenador(
         </div>
       </div>
 
+      </div>
+      <div class="grupo ds-bloques">
       <div id="ds-cal">${htmlBloque("calentamiento", "Calentamiento")}</div>
       <div id="ds-prin">${htmlBloque("principal", circuito ? "La serie" : "Principal")}</div>
+      </div>
+      </div>
 
-      <button class="btn primary wide" data-accion="guardar" style="margin-top:18px">Guardar entrenamiento</button>
+      <button class="btn primary wide solo-movil" data-accion="guardar" style="margin-top:18px">Guardar entrenamiento</button>
       <p class="hint" style="text-align:center;margin-top:10px">
         La dificultad de cada ejercicio se ajusta a tu nivel actual al usarlo. Los unilaterales se hacen a los dos lados.
       </p>
+      ${htmlNav("planes")}
     `;
     if (!animado) {
       animado = true;
@@ -339,7 +353,7 @@ export function montarDisenador(
             .join("");
 
     const velo = document.createElement("div");
-    velo.className = "velo";
+    velo.className = "velo velo-lateral";
     velo.innerHTML = `
       <div class="panel ds-selector" role="dialog" aria-label="Añadir ejercicio">
         <h2>Añadir a ${b === "calentamiento" ? "calentamiento" : "principal"}</h2>
@@ -483,9 +497,41 @@ export function montarDisenador(
     }
   }
 
+  // ---------- salir sin perder cambios ----------
+  function foto(): string {
+    return JSON.stringify([nombre, workSec, restSec, calentamiento, principal, circuito, vueltas, descansoVueltaSec, modoCircuito, repeticiones]);
+  }
+  const fotoInicial = foto();
+  function salirSiPuede(salir: () => void): void {
+    if (foto() === fotoInicial) { salir(); return; }
+    void confirmar({
+      titulo: "¿Salir sin guardar?",
+      texto: "Has hecho cambios en este entrenamiento que no están guardados.",
+      aceptar: "Salir sin guardar",
+      cancelar: "Seguir editando",
+      peligro: true,
+    }).then((ok) => { if (ok) salir(); });
+  }
+
   // ---------- eventos ----------
   function alPulsar(ev: Event): void {
     const objetivo = ev.target as HTMLElement;
+
+    const enNav = objetivo.closest<HTMLElement>("[data-nav]");
+    if (enNav) {
+      salirSiPuede(() => manejarNav(enNav, nav, null));
+      return;
+    }
+
+    const ver = objetivo.closest<HTMLElement>("[data-ver]");
+    if (ver) {
+      const fila = ver.closest<HTMLElement>(".ds-item");
+      const linea = fila ? lista(fila.dataset["bloque"] as Bloque)[Number(fila.dataset["indice"])] : undefined;
+      const ejercicio = linea ? porId.get(linea.ejercicioId) : undefined;
+      const variante = ejercicio?.variantes[0];
+      if (ejercicio && variante) mostrarDetalleEjercicio({ ejercicio, variante });
+      return;
+    }
 
     const stepper = objetivo.closest<HTMLElement>("[data-tiempo]");
     if (stepper) {
@@ -571,9 +617,7 @@ export function montarDisenador(
     if (accion === "ds-reps-menos") { repeticiones = Math.max(2, repeticiones - 1); pintar(); return; }
     if (accion === "ds-reps-mas") { repeticiones = Math.min(50, repeticiones + 1); pintar(); return; }
     if (accion === "volver") {
-      // Recordar el nombre escrito por si el usuario vuelve (no persiste, pero
-      // evita perder el texto si navega sin querer). Aquí simplemente salimos.
-      nav.aPlanes();
+      salirSiPuede(() => nav.aPlanes());
     } else if (accion === "guardar") {
       void guardar();
     }
@@ -592,9 +636,10 @@ export function montarDisenador(
     if (movida) arr.splice(hasta, 0, movida);
     refrescarBloques();
   });
-  raiz.addEventListener("input", (ev) => {
+  function alEscribir(ev: Event): void {
     if ((ev.target as HTMLElement).id === "ds-nombre") alNombreInput(ev);
-  });
+  }
+  raiz.addEventListener("input", alEscribir);
 
   void (async () => {
     usuario = await app.repos.usuarios.obtenerActivo();
@@ -608,6 +653,7 @@ export function montarDisenador(
   return () => {
     raiz.classList.remove("sin-nav");
     raiz.removeEventListener("click", alPulsar);
+    raiz.removeEventListener("input", alEscribir);
     quitarArrastre();
     document.querySelector(".velo")?.remove();
   };

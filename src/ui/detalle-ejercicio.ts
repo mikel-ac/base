@@ -89,7 +89,7 @@ export function mostrarDetalleEjercicio(asignado: EjercicioAsignado, alCerrar?: 
   };
   velo.addEventListener("click", (ev) => {
     const objetivo = ev.target as HTMLElement;
-    if (objetivo.closest("[data-accion='cerrar-detalle']")) cerrar();
+    if (objetivo === velo || objetivo.closest("[data-accion='cerrar-detalle']")) cerrar();
   });
   document.body.appendChild(velo);
   void cargarMedia(e, velo.querySelector<HTMLElement>(".zona-media")!);

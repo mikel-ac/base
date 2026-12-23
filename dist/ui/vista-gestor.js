@@ -1,5 +1,5 @@
 import { ZONAS_TRABAJO, ZONA_TRABAJO_ETIQUETA, MATERIALES_UI, materialUIActivo, alternarMaterialUI, textoMaterial } from "../domain/entities/tipos.js";
-import { animarEntrada, aviso, esc } from "./comunes.js";
+import { animarEntrada, aviso, esc, esEscritorio, mqEscritorio } from "./comunes.js";
 import { guardarOverride, zonaTrabajoDe, esAnadido, crearEjercicioUsuario, actualizarAnadido, eliminarEjercicio, patronDesde, exportarTextos, importarTextos, } from "../data/overrides.js";
 import { tieneVideo } from "./detalle-ejercicio.js";
 import { leerTokenGithub, subirVideoGithub, nombreArchivoPara, parecido } from "../data/github-media.js";
@@ -9,6 +9,7 @@ import { leerColoresGoma } from "../data/colores-goma.js";
 import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
 import { confirmar } from "./dialogo.js";
 import { MUSCULOS, MUSCULO_ETIQUETA } from "../domain/entities/musculos.js";
+import { htmlNav, manejarNav } from "./nav.js";
 /**
  * GESTOR DE EJERCICIOS (v2). Buscar/filtrar, editar (nombre, tipo, explicación,
  * claves, notas, zona, unilateral, imagen/vídeo) y crear/eliminar ejercicios.
@@ -47,7 +48,13 @@ export function montarGestor(ctx, nav) {
     let videoComprobado = false;
     /** Cuenta que no es la dueña del catálogo común: solo puede ver y ocultar. */
     let soloLectura = ctx.app.sync.catalogoSoloLectura();
-    raiz.classList.add("sin-nav");
+    /** Escritorio: hay cambios sin guardar en la ficha abierta a la derecha. */
+    let sucio = false;
+    raiz.classList.add("sin-nav", "gestor");
+    /** Dónde se pinta la ficha: al lado de la lista (escritorio) o a pantalla completa. */
+    function destinoFicha() {
+        return (esEscritorio() ? raiz.querySelector("#g-ficha") : null) ?? raiz;
+    }
     function filtrados() {
         const q = busca.trim().toLowerCase();
         return items.filter((e) => {
@@ -86,7 +93,7 @@ export function montarGestor(ctx, nav) {
                 continue;
             cuerpo += `<p class="dayh">${TIPO_ETIQUETA[g]}</p>`;
             cuerpo += delGrupo
-                .map((e) => `${soloSinVideo ? `<div class="pend-fila">` : ""}<button class="histrow" data-editar="${e.id}">
+                .map((e) => `${soloSinVideo ? `<div class="pend-fila">` : ""}<button class="histrow${e.id === editandoId ? " sel" : ""}" data-editar="${e.id}">
             <div class="hr-main">
               <div class="hr-f">${esc(e.nombre)}${esAnadido(e.id) ? ' <span class="etq">propio</span>' : ""}${ocultos.has(e.id) ? ' <span class="etq">oculto</span>' : ""}</div>
               <div class="hr-s">${ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)]}${e.porLados ? " · dos lados" : ""}${e.materiales.length > 0 ? " · " + textoMaterial(e.materiales) : ""}${sinVideo.has(e.id) ? ' · <span class="fila-video">sin vídeo</span>' : ""}</div>
@@ -103,22 +110,30 @@ export function montarGestor(ctx, nav) {
         const chipsTipo = TIPOS.map((t) => `<button class="chip ${filtroTipos.has(t) ? "on" : ""}" data-ftipo="${t}">${TIPO_ETIQUETA[t]}</button>`).join("");
         const chipsZona = ZONAS_TRABAJO.map((z) => `<button class="chip ${filtroZonas.has(z) ? "on" : ""}" data-fzona="${z}">${ZONA_TRABAJO_ETIQUETA[z]}</button>`).join("");
         const chipsMatFiltro = MATERIALES_UI.map((m) => `<button class="chip ${materialUIActivo(m, [...filtroMateriales]) ? "on" : ""}" data-fmat="${m.id}">${m.nombre}</button>`).join("");
+        // Al repintar la lista en escritorio, la ficha abierta se conserva tal cual.
+        const fichaAbierta = esEscritorio() && editandoId ? raiz.querySelector("#g-ficha") : null;
+        const scrollPrevio = raiz.querySelector("#g-lista")?.scrollTop ?? 0;
         raiz.innerHTML = `
-      <button class="back" data-accion="volver">← Ajustes</button>
+      <button class="back solo-movil" data-accion="volver">← Ajustes</button>
+      <div class="grupo cab-pc g-cab">
       <h1 class="scr-title">Gestor de ejercicios</h1>
       ${soloLectura
             ? `<p class="hint" style="margin-top:0">El catálogo lo mantiene quien te pasó la app. Aquí puedes ver los ejercicios y ocultar los que no quieras que te salgan.</p>`
             : `<button class="btn primary wide" data-accion="nuevo">+ Nuevo ejercicio</button>`}
-      <button class="btn wide" data-accion="disenar" style="margin-top:8px">✎ Diseñar entrenamiento a medida</button>
+      <button class="btn wide solo-movil" data-accion="disenar" style="margin-top:8px">✎ Diseñar entrenamiento a medida</button>
       <details class="copias-plegable" style="margin-top:8px" ${soloLectura ? "hidden" : ""}>
         <summary>Copias de seguridad y traspaso</summary>
+        <div class="copias-cuerpo">
         <div class="row" style="margin-top:8px">
           <button class="btn" style="flex:1" data-accion="exportar">Exportar datos</button>
           <label class="btn" style="flex:1;text-align:center;cursor:pointer">Importar datos<input id="g-importar" type="file" accept="application/json,.json" hidden /></label>
         </div>
         <p class="hint" style="margin-top:6px">Aunque la app sincroniza tu cuenta, esto sirve para: tener una copia en archivo, pasar tus datos a otra persona, o usar la app sin cuenta. Exporta aquí y en el otro dispositivo pulsa Importar.</p>
+        </div>
       </details>
-      <div class="chips" style="margin-top:12px">
+      </div>
+      <div class="grupo g-filtros">
+      <div class="chips g-rapidos" style="margin-top:12px">
         <button class="chip ${soloSinVideo ? "on" : ""}" data-accion="f-sinvideo">${videoComprobado ? `Sin vídeo (${sinVideo.size})` : "Sin vídeo (comprobando…)"}</button>
         <button class="chip ${soloOcultos ? "on" : ""}" data-accion="f-ocultos">Ocultos (${ocultos.size})</button>
       </div>
@@ -130,15 +145,25 @@ export function montarGestor(ctx, nav) {
            </label>`
             : soloSinVideo ? `<p class="hint">Para subir vídeos desde aquí, añade tu llave de GitHub en Ajustes → Subida de vídeos.</p>` : ""}
       <input id="g-buscar" class="field" type="search" placeholder="Buscar por nombre…" value="${esc(busca)}" style="margin-top:12px" autocomplete="off" />
-      <p class="lbl" style="margin-top:12px">Filtrar por tipo</p>
-      <div class="chips" id="g-ftipo">${chipsTipo}</div>
-      <p class="lbl" style="margin-top:10px">Filtrar por zona</p>
-      <div class="chips" id="g-fzona">${chipsZona}</div>
-      <p class="lbl" style="margin-top:10px">Filtrar por material</p>
-      <div class="chips" id="g-fmat">${chipsMatFiltro}</div>
-      <div id="g-lista" style="margin-top:12px"></div>
+      <div class="grupo"><p class="lbl" style="margin-top:12px">Filtrar por tipo</p>
+      <div class="chips" id="g-ftipo">${chipsTipo}</div></div>
+      <div class="grupo"><p class="lbl" style="margin-top:10px">Filtrar por zona</p>
+      <div class="chips" id="g-fzona">${chipsZona}</div></div>
+      <div class="grupo"><p class="lbl" style="margin-top:10px">Filtrar por material</p>
+      <div class="chips" id="g-fmat">${chipsMatFiltro}</div></div>
+      </div>
+      <div class="g-dos">
+        <div id="g-lista" style="margin-top:12px"></div>
+        <section id="g-ficha" class="solo-pc" aria-label="Ficha del ejercicio"><p class="g-vacio">Elige un ejercicio de la lista para ver su vídeo y editarlo.</p></section>
+      </div>
+      ${htmlNav("gestor")}
     `;
+        if (fichaAbierta)
+            raiz.querySelector("#g-ficha")?.replaceWith(fichaAbierta);
         refrescarLista();
+        const contLista = raiz.querySelector("#g-lista");
+        if (contLista)
+            contLista.scrollTop = scrollPrevio;
         if (!animado) {
             animado = true;
             animarEntrada(raiz);
@@ -204,8 +229,8 @@ export function montarGestor(ctx, nav) {
     /** Ficha de solo lectura: vídeo, explicación y el interruptor de ocultar. */
     function pintarLectura(e) {
         const claves = (e.claves ?? []).map((c) => `<li>${esc(c)}</li>`).join("");
-        raiz.innerHTML = `
-      <button class="back" data-accion="volver-lista">← Todos los ejercicios</button>
+        destinoFicha().innerHTML = `
+      <button class="back solo-movil" data-accion="volver-lista">← Todos los ejercicios</button>
       <h1 class="scr-title">${esc(e.nombre)}</h1>
       <div id="g-media-prev" class="mediabox"></div>
       <p class="hint">${esc(ZONA_TRABAJO_ETIQUETA[zonaTrabajoDe(e)])}${e.porLados ? " · dos lados" : ""}${e.materiales.length ? " · " + esc(textoMaterial(e.materiales)) : ""}</p>
@@ -230,10 +255,14 @@ export function montarGestor(ctx, nav) {
         const segTipo = TIPOS.map((t) => `<button data-tipo="${t}" class="chip ${t === tipoSel ? "on" : ""}">${TIPO_ETIQUETA[t]}</button>`).join("");
         const segZT = ZONAS_TRABAJO.map((z) => `<button data-zt="${z}" class="chip ${z === ztSel ? "on" : ""}">${ZONA_TRABAJO_ETIQUETA[z]}</button>`).join("");
         const segMat = MATERIALES_UI.map((m) => `<button data-mat="${m.id}" class="chip ${materialUIActivo(m, [...matSel]) ? "on" : ""}">${m.nombre}</button>`).join("");
-        raiz.innerHTML = `
-      <button class="back" data-accion="volver-lista">← Todos los ejercicios</button>
+        sucio = false;
+        const ficha = destinoFicha();
+        ficha.innerHTML = `
+      <button class="back solo-movil" data-accion="volver-lista">← Todos los ejercicios</button>
       <h1 class="scr-title">${esc(e.nombre)}</h1>
 
+      <div class="grupo g-ed">
+      <div class="grupo g-ed-a">
       <p class="lbl">Imagen / vídeo de ayuda</p>
       <div id="g-media-prev" class="mediabox"></div>
       <div class="row" style="margin-top:8px">
@@ -245,6 +274,8 @@ export function montarGestor(ctx, nav) {
       <p class="lbl" style="margin-top:16px">Nombre</p>
       <input id="g-nombre" class="field" type="text" value="${esc(e.nombre)}" autocomplete="off" />
 
+      </div>
+      <div class="grupo g-ed-b">
       <p class="lbl" style="margin-top:14px">Tipo</p>
       <div class="chips" id="g-tipo">${segTipo}</div>
 
@@ -271,6 +302,8 @@ export function montarGestor(ctx, nav) {
         <button class="tgl ${unilatSel ? "on" : ""}" data-accion="toggle-unilat" aria-pressed="${unilatSel}"><i></i></button>
       </div>
 
+      </div>
+      <div class="grupo g-ed-c">
       <p class="lbl" style="margin-top:14px">Indicaciones / explicación</p>
       <textarea id="g-consejo" class="field" rows="2">${esc(e.consejo)}</textarea>
 
@@ -283,11 +316,16 @@ export function montarGestor(ctx, nav) {
       <p class="lbl" style="margin-top:14px">URL de vídeo/imagen (se comparte a todos)</p>
       <input id="g-urlmedia" class="field" type="text" value="${esc(e.urlMedia ?? "")}" placeholder="media/mi-video.mp4" autocomplete="off" />
       <p class="hint" style="margin-top:6px">Apunta a un archivo de la carpeta media/ de la web. Al ser texto, se sincroniza a todos los dispositivos (los vídeos subidos, en cambio, se quedan en este). Si ambos existen, manda el subido.</p>
+      </div>
+      </div>
 
+      <div class="grupo g-pie">
       <button class="btn primary wide" data-accion="guardar" style="margin-top:18px">Guardar</button>
       <button class="btn wide" data-accion="eliminar" style="margin-top:10px;color:var(--danger-ink);border-color:var(--danger-soft)">Eliminar ejercicio</button>
+      </div>
     `;
-        animarEntrada(raiz);
+        if (ficha === raiz)
+            animarEntrada(raiz);
         void pintarMediaPrev();
     }
     // Posición del scroll en la lista, para devolver al usuario a su sitio al
@@ -297,6 +335,26 @@ export function montarGestor(ctx, nav) {
     let scrollLista = 0;
     let modoAnterior = null;
     function render() {
+        if (esEscritorio()) {
+            if (!raiz.querySelector("#g-ficha"))
+                pintarLista();
+            else
+                refrescarLista();
+            const e = items.find((x) => x.id === editandoId);
+            if (e) {
+                pintarEdicion(e);
+                raiz.querySelector("#g-ficha")?.scrollTo(0, 0);
+            }
+            else {
+                editandoId = null;
+                sucio = false;
+                const ficha = raiz.querySelector("#g-ficha");
+                if (ficha)
+                    ficha.innerHTML = `<p class="g-vacio">Elige un ejercicio de la lista para ver su vídeo y editarlo.</p>`;
+            }
+            modoAnterior = null;
+            return;
+        }
         const modo = editandoId ? "edicion" : "lista";
         const entrandoEnDetalle = modo === "edicion" && modoAnterior !== "edicion";
         const volviendoALista = modo === "lista" && modoAnterior === "edicion";
@@ -371,8 +429,36 @@ export function montarGestor(ctx, nav) {
             sinVideo.delete(e.id);
         else
             sinVideo.add(e.id); });
+        sucio = false;
+        if (esEscritorio()) {
+            // La ficha sigue abierta: solo cambian la lista y el título.
+            refrescarLista();
+            const titulo = raiz.querySelector("#g-ficha .scr-title");
+            if (titulo)
+                titulo.textContent = e.nombre;
+            return;
+        }
         editandoId = null;
         render();
+    }
+    /** Antes de dejar la ficha (escritorio), avisa si hay cambios sin guardar. */
+    function dejarFicha(seguir) {
+        if (!sucio || !esEscritorio()) {
+            seguir();
+            return;
+        }
+        void confirmar({
+            titulo: "¿Descartar los cambios?",
+            texto: "Has cambiado cosas en este ejercicio y no están guardadas.",
+            aceptar: "Descartar",
+            cancelar: "Seguir editando",
+            peligro: true,
+        }).then((ok) => {
+            if (!ok)
+                return;
+            sucio = false;
+            seguir();
+        });
     }
     function eliminar() {
         const e = items.find((x) => x.id === editandoId);
@@ -454,6 +540,10 @@ export function montarGestor(ctx, nav) {
         if (t.id === "g-subir-varios" && t.files && t.files.length > 0) {
             emparejarYSubir([...t.files]);
             t.value = "";
+            return;
+        }
+        if (["g-nombre", "g-consejo", "g-claves", "g-notas", "g-urlmedia"].includes(t.id)) {
+            sucio = true;
             return;
         }
         if (!editandoId || !t.files || t.files.length === 0)
@@ -599,14 +689,21 @@ export function montarGestor(ctx, nav) {
         if (!boton)
             return;
         const d = boton.dataset;
+        if (d["nav"]) {
+            if (d["nav"] !== "gestor")
+                dejarFicha(() => manejarNav(boton, nav, "gestor"));
+            return;
+        }
         if (d["accion"] === "volver")
             return nav.aAjustes();
+        if (d["tipo"] || d["zt"] || d["mat"] || d["mus"] || d["goma"] !== undefined || d["accion"] === "toggle-unilat")
+            sucio = true;
         if (d["accion"] === "volver-lista") {
             editandoId = null;
             return render();
         }
         if (d["accion"] === "nuevo")
-            return nuevo();
+            return dejarFicha(nuevo);
         if (d["accion"] === "disenar")
             return nav.aDisenador();
         if (d["accion"] === "exportar") {
@@ -614,8 +711,13 @@ export function montarGestor(ctx, nav) {
             return;
         }
         if (d["editar"]) {
-            editandoId = d["editar"];
-            return render();
+            const id = d["editar"];
+            if (esEscritorio() && id === editandoId)
+                return;
+            return dejarFicha(() => {
+                editandoId = id;
+                render();
+            });
         }
         if (d["ftipo"]) {
             const t = d["ftipo"];
@@ -755,11 +857,12 @@ export function montarGestor(ctx, nav) {
             if (!si)
                 sinVideo.add(id);
         videoComprobado = true;
-        if (!editandoId)
+        if (!editandoId || esEscritorio())
             pintarLista();
     }
     raiz.addEventListener("click", alPulsar);
-    raiz.addEventListener("change", (ev) => void alCambiar(ev));
+    const alCambio = (ev) => void alCambiar(ev);
+    raiz.addEventListener("change", alCambio);
     // Arrastrar vídeos desde el Finder a la lista del Gestor.
     function alArrastrar(ev) {
         if (editandoId || soloLectura || !leerTokenGithub())
@@ -781,7 +884,13 @@ export function montarGestor(ctx, nav) {
     }
     raiz.addEventListener("dragover", alArrastrar);
     raiz.addEventListener("drop", alSoltar);
-    raiz.addEventListener("input", (ev) => void alCambiar(ev));
+    raiz.addEventListener("input", alCambio);
+    // Al pasar de ventana ancha a estrecha (o al revés) cambia el reparto.
+    const alCambiarAncho = () => {
+        raiz.innerHTML = "";
+        render();
+    };
+    mqEscritorio.addEventListener("change", alCambiarAncho);
     render();
     void comprobarVideos();
     // Si hay cuenta, se confirma si es la dueña del catálogo (puede tardar un
@@ -791,6 +900,8 @@ export function montarGestor(ctx, nav) {
             const ahora = ctx.app.sync.catalogoSoloLectura();
             if (ahora !== soloLectura) {
                 soloLectura = ahora;
+                if (esEscritorio())
+                    pintarLista();
                 render();
             }
         });
@@ -799,6 +910,9 @@ export function montarGestor(ctx, nav) {
         raiz.removeEventListener("dragover", alArrastrar);
         raiz.removeEventListener("drop", alSoltar);
         raiz.removeEventListener("click", alPulsar);
-        raiz.classList.remove("sin-nav");
+        raiz.removeEventListener("change", alCambio);
+        raiz.removeEventListener("input", alCambio);
+        mqEscritorio.removeEventListener("change", alCambiarAncho);
+        raiz.classList.remove("sin-nav", "gestor");
     };
 }

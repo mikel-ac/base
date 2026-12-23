@@ -6,7 +6,7 @@ import { MATERIALES_UI, alternarMaterialUI, materialUIActivo } from "../domain/e
 import { ENFOQUES_DIA, generarPlanSeries } from "../domain/usecases/generar-circuito.js";
 import type { Resultado } from "../core/resultado.js";
 import type { InicioState } from "../state/inicio-store.js";
-import { animarEntrada, aviso, esc } from "./comunes.js";
+import { animarEntrada, aviso, esc, esEscritorio } from "./comunes.js";
 import type { Ctx, Nav } from "./main.js";
 import { htmlNav, manejarNav } from "./nav.js";
 import { leerSesionActiva, borrarSesionActiva } from "./vista-sesion.js";
@@ -38,8 +38,9 @@ interface Hoy {
 }
 
 let hoy: Hoy | null = null;
-let hoyAbierto = false;
-let otrosAbierto = false;
+// En escritorio hay sitio: las dos secciones salen abiertas.
+let hoyAbierto = esEscritorio();
+let otrosAbierto = esEscritorio();
 let tiemposAbierto = false;
 
 const MINUTOS_SERIE = [8, 10, 12, 14, 15, 20];
@@ -189,6 +190,8 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
         </div>
       </header>
 
+      <div class="grupo inicio-cols">
+      <div class="grupo inicio-a">
       ${cardResume}
 
       <section class="card sug habitual" aria-label="Tu entrenamiento">
@@ -200,6 +203,9 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
         <div class="chips">${chipsMaterial}</div>
         <button class="btn primary wide hab-go" data-accion="empezar">Empezar</button>
       </section>
+      </div>
+
+      <div class="grupo inicio-b">
 
       <button class="disc disc-grande" data-accion="toggle-hoy" aria-expanded="${hoyAbierto}">
         Cambiar para hoy <span class="plus">${hoyAbierto ? "−" : "+"}</span>
@@ -210,6 +216,8 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
         Otros entrenamientos <span class="plus">${otrosAbierto ? "−" : "+"}</span>
       </button>
       ${bloqueOtros}
+      </div>
+      </div>
 
       <p class="goal-txt" style="margin-top: auto;">${lineaUltima}</p>
 
@@ -299,7 +307,7 @@ export function montarInicio(ctx: Ctx, nav: Nav): () => void {
     if (boton.dataset["modo"]) { d.modo = boton.dataset["modo"] as Hoy["modo"]; return repintar(); }
     if (boton.dataset["enfoque"]) {
       d.enfoqueId = boton.dataset["enfoque"]!;
-      otrosAbierto = false;
+      otrosAbierto = esEscritorio();
       repintar();
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;

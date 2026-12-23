@@ -29,7 +29,7 @@ export function montarHistorial(ctx, nav) {
     let animado = false;
     function pintar(estado) {
         if (estado.cargando) {
-            raiz.innerHTML = `<p class="cargando">Cargando…</p>`;
+            raiz.innerHTML = `<p class="cargando">Cargando…</p>${htmlNav("historial")}`;
             return;
         }
         if (estado.error) {

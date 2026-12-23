@@ -28,3 +28,6 @@ export declare const VALORACION_TEXTO: Record<string, string>;
 export declare function protegerDeArrastre(velo: HTMLElement, umbralPx?: number): {
     fueArrastre: (ev: MouseEvent) => boolean;
 };
+/** Diseño de escritorio (menú lateral, dos columnas): mismo corte que el CSS. */
+export declare const mqEscritorio: MediaQueryList;
+export declare function esEscritorio(): boolean;

@@ -64,3 +64,8 @@ export function protegerDeArrastre(velo, umbralPx = 10) {
         },
     };
 }
+/** Diseño de escritorio (menú lateral, dos columnas): mismo corte que el CSS. */
+export const mqEscritorio = window.matchMedia("(min-width: 1024px)");
+export function esEscritorio() {
+    return mqEscritorio.matches;
+}

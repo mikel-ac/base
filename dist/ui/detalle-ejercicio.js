@@ -84,7 +84,7 @@ export function mostrarDetalleEjercicio(asignado, alCerrar) {
     };
     velo.addEventListener("click", (ev) => {
         const objetivo = ev.target;
-        if (objetivo.closest("[data-accion='cerrar-detalle']"))
+        if (objetivo === velo || objetivo.closest("[data-accion='cerrar-detalle']"))
             cerrar();
     });
     document.body.appendChild(velo);

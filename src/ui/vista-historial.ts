@@ -36,7 +36,7 @@ export function montarHistorial(ctx: Ctx, nav: Nav): () => void {
 
   function pintar(estado: HistorialState): void {
     if (estado.cargando) {
-      raiz.innerHTML = `<p class="cargando">Cargando…</p>`;
+      raiz.innerHTML = `<p class="cargando">Cargando…</p>${htmlNav("historial")}`;
       return;
     }
     if (estado.error) {

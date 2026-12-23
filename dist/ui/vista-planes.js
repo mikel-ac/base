@@ -67,13 +67,14 @@ export function montarPlanes(ctx, nav) {
     let animado = false;
     function pintar(estado) {
         if (estado.cargando) {
-            raiz.innerHTML = `<p class="cargando">Cargando…</p>`;
+            raiz.innerHTML = `<p class="cargando">Cargando…</p>${htmlNav("planes")}`;
             return;
         }
         if (estado.error) {
             raiz.innerHTML = `<p class="cargando">${esc(estado.error)}</p>`;
             return;
         }
+        const nombres = new Map(cargarCatalogo().map((e) => [e.id, e.nombre]));
         planesPorId = new Map(estado.planes.map((p) => [p.id, p]));
         const cuerpo = estado.planes.length === 0
             ? `<div class="vacio">
@@ -94,7 +95,8 @@ export function montarPlanes(ctx, nav) {
                 <div class="pn">
                   <div class="pt">${esc(p.nombre)}</div>
                   <div class="pd">${esc(resumenPlan(p))}</div>
-                  <div style="margin-top:6px;">
+                  ${fijo ? `<p class="plan-ejs solo-pc">${p.fijo.principal.map((l) => esc(nombres.get(l.ejercicioId) ?? "")).filter(Boolean).join(" · ")}</p>` : ""}
+                  <div class="plan-acc" style="margin-top:6px;">
                     ${editar}
                     <button class="link" data-accion="borrar" data-id="${esc(p.id)}">Borrar</button>
                   </div>
@@ -104,10 +106,12 @@ export function montarPlanes(ctx, nav) {
             })
                 .join("");
         raiz.innerHTML = `
-      <h1 class="scr-title">Planes</h1>
-      <button class="btn primary wide" data-accion="disenar">✎ Diseñar un entrenamiento</button>
-      <p class="lbl" style="margin-top:16px;">Guardados</p>
-      ${cuerpo}
+      <div class="grupo cab-pc">
+        <h1 class="scr-title">Planes</h1>
+        <button class="btn primary wide" data-accion="disenar">✎ Diseñar un entrenamiento</button>
+      </div>
+      <p class="lbl solo-movil" style="margin-top:16px;">Guardados</p>
+      <div class="grupo planes-lista">${cuerpo}</div>
       ${htmlNav("planes")}
     `;
         if (!animado) {
