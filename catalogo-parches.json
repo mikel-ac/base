@@ -1197,6 +1197,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-pierna-recta-2.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-23-video-lateral-tumbado",
+   "cambios": {
+    "user_r3_lateral_tumbado": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-lateral-tumbado.mp4"
+    }
+   }
   }
  ]
 }
