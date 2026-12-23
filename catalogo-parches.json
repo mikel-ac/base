@@ -1222,6 +1222,14 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/sentadilla-isometrica-pared.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-23-video-sentadilla-pared-2",
+   "cambios": {
+    "user_r3_sentadilla_pared": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/sentadilla-isometrica-pared-2.mp4"
+    }
+   }
   }
  ]
 }
