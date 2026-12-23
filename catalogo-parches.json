@@ -1213,6 +1213,15 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-lateral-tumbado-2.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-23-video-sentadilla-pared",
+   "cambios": {
+    "user_r3_sentadilla_pared": {
+     "nombre": "Sentadilla isométrica en pared",
+     "urlMedia": "https://mikel-ac.github.io/base/media/sentadilla-isometrica-pared.mp4"
+    }
+   }
   }
  ]
 }
