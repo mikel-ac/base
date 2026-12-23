@@ -1081,6 +1081,106 @@
      "urlMedia": "https://mikel-ac.github.io/base/media/gemelos-tabla.mp4"
     }
    }
+  },
+  {
+   "id": "2026-12-23-rodilla",
+   "nuevos": [
+    {
+     "id": "user_r3_pierna_recta",
+     "nombre": "Elevación de pierna recta",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "cuadriceps"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Boca arriba, una rodilla doblada y la otra pierna estirada"
+      }
+     ],
+     "claves": [
+      "Boca arriba, una rodilla doblada y la otra pierna estirada",
+      "Aprieta el muslo y sube la pierna hasta la altura de la otra rodilla",
+      "Aguanta un segundo arriba y baja despacio"
+     ],
+     "evita": "Doblar la rodilla o arquear la lumbar al subir.",
+     "consejo": "Fortalece el cuádriceps sin doblar la rodilla.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": true
+    },
+    {
+     "id": "user_r3_sentadilla_pared",
+     "nombre": "Sentadilla en pared",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "cuadriceps",
+      "gluteo"
+     ],
+     "materiales": [],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Espalda apoyada en la pared, pies algo adelantados"
+      }
+     ],
+     "claves": [
+      "Espalda apoyada en la pared, pies algo adelantados",
+      "Baja solo hasta donde estés cómodo, sin llegar a 90°",
+      "Aguanta con el peso en los talones"
+     ],
+     "evita": "Que las rodillas se vayan hacia dentro.",
+     "consejo": "Por tiempo. Cuanto más alto te quedes, menos carga en la rodilla.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": false
+    },
+    {
+     "id": "user_r3_lateral_tumbado",
+     "nombre": "Elevación lateral de pierna tumbado",
+     "tipo": "fuerza",
+     "patron": "pierna",
+     "musculos": [
+      "gluteo"
+     ],
+     "materiales": [
+      "esterilla"
+     ],
+     "impacto": "bajo",
+     "dumbbellReady": false,
+     "variantes": [
+      {
+       "nivel": 2,
+       "nombre": "Estándar",
+       "cue": "Tumbado de lado, la pierna de abajo doblada"
+      }
+     ],
+     "claves": [
+      "Tumbado de lado, la pierna de abajo doblada",
+      "Sube la pierna de arriba estirada, con la punta mirando al frente",
+      "Baja despacio sin apoyarla del todo"
+     ],
+     "evita": "Rodar la cadera hacia atrás al subir.",
+     "consejo": "El glúteo lateral ayuda a mantener la rodilla alineada.",
+     "joints": [],
+     "images": [],
+     "zonaTrabajo": "pierna_gluteo",
+     "porLados": true
+    }
+   ]
   }
  ]
 }

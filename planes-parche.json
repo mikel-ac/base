@@ -440,6 +440,72 @@
      "minutosPorVuelta": 10
     }
    }
+  },
+  {
+   "id": "r2-rodilla",
+   "nombre": "Rodilla fuerte",
+   "fijo": {
+    "workSec": 40,
+    "restSec": 20,
+    "calentamiento": [
+     {
+      "lineaId": "rodilla-c0",
+      "ejercicioId": "cal_rotaciones_cadera"
+     },
+     {
+      "lineaId": "rodilla-c1",
+      "ejercicioId": "cal_balanceos_pierna"
+     },
+     {
+      "lineaId": "rodilla-c2",
+      "ejercicioId": "user_r1_tocar_talones"
+     },
+     {
+      "lineaId": "rodilla-c3",
+      "ejercicioId": "user_mrly13uu1sc"
+     }
+    ],
+    "principal": [
+     {
+      "lineaId": "rodilla-p0",
+      "ejercicioId": "user_r3_sentadilla_pared"
+     },
+     {
+      "lineaId": "rodilla-p1",
+      "ejercicioId": "user_r3_pierna_recta"
+     },
+     {
+      "lineaId": "rodilla-p2",
+      "ejercicioId": "puente_gluteo"
+     },
+     {
+      "lineaId": "rodilla-p3",
+      "ejercicioId": "user_r3_lateral_tumbado"
+     },
+     {
+      "lineaId": "rodilla-p4",
+      "ejercicioId": "sentadilla"
+     },
+     {
+      "lineaId": "rodilla-p5",
+      "ejercicioId": "monster_walk_banda"
+     },
+     {
+      "lineaId": "rodilla-p6",
+      "ejercicioId": "peso_muerto_goma"
+     },
+     {
+      "lineaId": "rodilla-p7",
+      "ejercicioId": "user_r2_gemelos_de_pie"
+     }
+    ],
+    "circuito": {
+     "vueltas": 3,
+     "descansoVueltaSec": 60,
+     "modo": "tiempo",
+     "minutosPorVuelta": 10
+    }
+   }
   }
  ]
 }
