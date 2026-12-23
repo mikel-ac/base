@@ -1181,6 +1181,14 @@
      "porLados": true
     }
    ]
+  },
+  {
+   "id": "2026-12-23-video-pierna-recta",
+   "cambios": {
+    "user_r3_pierna_recta": {
+     "urlMedia": "https://mikel-ac.github.io/base/media/elevacion-pierna-recta.mp4"
+    }
+   }
   }
  ]
 }
