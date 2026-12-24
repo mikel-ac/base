@@ -14,11 +14,11 @@
      la copia guardada. No cambian con el código y pesan mucho. La lista
      previa los descarga enteros en segundo plano; luego el <video> pide
      trozos (Range) y se le sirven desde la copia guardada. */
-const APP_CACHE = "base-v55";
+const APP_CACHE = "base-v56";
 const MEDIA_CACHE = "base-media";
 const CORE = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
-  "./dist/ui/main.js",
+  "./dist/ui/main.js", "./plan/",
   "./icons/icon-192.png", "./icons/icon-512.png"
 ];
 
@@ -92,6 +92,7 @@ self.addEventListener("fetch", (e) => {
       .catch(() =>
         caches.match(req).then((hit) => {
           if (hit) return hit;
+          if (req.mode === "navigate" && url.pathname.endsWith("/plan/")) return caches.match("./plan/");
           if (req.mode === "navigate") return caches.match("./index.html");
           return Response.error();
         })

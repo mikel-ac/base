@@ -11,7 +11,17 @@ export interface PlanesState {
 }
 export declare class PlanesStore extends Store<PlanesState> {
     private readonly repo;
-    constructor(repo: PlanGuardadoRepository);
+    /** Ids del catálogo actual (para completar entrenamientos recibidos). */
+    private readonly idsCatalogo;
+    constructor(repo: PlanGuardadoRepository, 
+    /** Ids del catálogo actual (para completar entrenamientos recibidos). */
+    idsCatalogo?: () => string[]);
+    /**
+     * Un entrenamiento recibido por enlace puede traer ejercicios que aquí aún
+     * no estaban (el catálogo común llega al entrar con la cuenta). En cuanto
+     * están, se enlazan solos.
+     */
+    private leer;
     cargar(usuarioId: string): Promise<void>;
     /** Relee la lista sin pasar por "Cargando…" (tras sincronizar). */
     refrescar(usuarioId: string): Promise<void>;

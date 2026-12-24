@@ -1,7 +1,10 @@
+import { cargarCatalogo } from "../data/seed/cargar-catalogo.js";
+import { codificarPlan, descodificarPlan } from "../domain/usecases/codigo-plan.js";
 import { uuid } from "../core/util.js";
 import { aviso } from "./comunes.js";
 import { confirmarResumen } from "./dialogo.js";
 const PARAM = "plan";
+const PARAM_CORTO = "p";
 function aBase64Url(texto) {
     const bytes = new TextEncoder().encode(texto);
     let bin = "";
@@ -18,6 +21,11 @@ function deBase64Url(b64) {
 /** Enlace para compartir este entrenamiento. */
 export function enlacePlan(plan, autor) {
     const f = plan.fijo;
+    const base = location.origin + location.pathname.replace(/index\.html$/, "");
+    const corto = codificarPlan(plan.nombre, f, cargarCatalogo().map((e) => e.id));
+    if (corto)
+        return `${base}plan/?${corto}`;
+    // Reserva: el formato largo de siempre.
     const paquete = {
         v: 1,
         n: plan.nombre,
@@ -30,17 +38,22 @@ export function enlacePlan(plan, autor) {
             ? { s: [f.circuito.vueltas, f.circuito.descansoVueltaSec, f.circuito.modo, f.circuito.repeticiones] }
             : {}),
     };
-    const base = location.origin + location.pathname.replace(/index\.html$/, "");
     return `${base}?${PARAM}=${aBase64Url(JSON.stringify(paquete))}`;
 }
 /** Abre el menú de compartir del móvil (WhatsApp, etc.) o, si no hay, WhatsApp web. */
 export async function compartirPlan(plan, autor) {
     const url = enlacePlan(plan, autor);
-    const texto = `Te paso un entrenamiento de Base: "${plan.nombre}". Ábrelo y guárdalo en tus Planes:`;
+    const c = plan.fijo.circuito;
+    const n = plan.fijo.principal.length;
+    const ejercicios = `${n} ${n === 1 ? "ejercicio" : "ejercicios"}`;
+    const resumen = c ? `${c.vueltas} ${c.vueltas === 1 ? "serie" : "series"} · ${ejercicios}` : ejercicios;
+    // El enlace va dentro del texto, en su propia línea (si se pasa aparte,
+    // Android lo pega a continuación de la frase).
+    const texto = `Te paso un entrenamiento: *${plan.nombre}*\n${resumen}\n\n${url}`;
     const nav = navigator;
     if (nav.share) {
         try {
-            await nav.share({ title: plan.nombre, text: texto, url });
+            await nav.share({ title: plan.nombre, text: texto });
             return;
         }
         catch (e) {
@@ -48,10 +61,21 @@ export async function compartirPlan(plan, autor) {
                 return; // cancelado por el usuario
         }
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`, "_blank");
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
 }
-function leerPaquete() {
+function leerPaquete(idsCatalogo) {
     try {
+        const corto = new URLSearchParams(location.search).get(PARAM_CORTO);
+        if (corto) {
+            const x = descodificarPlan(corto, idsCatalogo);
+            if (!x)
+                return null;
+            const k = x.circuito;
+            return {
+                v: 1, n: x.nombre, w: x.workSec, r: x.restSec, c: x.calentamiento, p: x.principal,
+                ...(k ? { s: [k.vueltas, k.descansoVueltaSec, k.modo, k.repeticiones] } : {}),
+            };
+        }
         const crudo = new URLSearchParams(location.search).get(PARAM);
         if (!crudo)
             return null;
@@ -68,6 +92,7 @@ function quitarParametro() {
     try {
         const url = new URL(location.href);
         url.searchParams.delete(PARAM);
+        url.searchParams.delete(PARAM_CORTO);
         history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
     catch { /* nada */ }
@@ -77,10 +102,15 @@ function quitarParametro() {
  * en Planes. Devuelve true si se guardó (para llevar a Planes).
  */
 export async function importarDesdeEnlace(app, catalogo) {
-    const d = leerPaquete();
-    if (!d)
+    const q = new URLSearchParams(location.search);
+    if (!q.has(PARAM) && !q.has(PARAM_CORTO))
         return false;
+    const d = leerPaquete(catalogo.map((e) => e.id));
     quitarParametro();
+    if (!d) {
+        aviso("Ese enlace está incompleto. Pide que te lo envíen otra vez.");
+        return false;
+    }
     const porId = new Map(catalogo.map((e) => [e.id, e]));
     const disponibles = d.p.filter((id) => porId.has(id)).length + d.c.filter((id) => porId.has(id)).length;
     const total = d.p.length + d.c.length;
@@ -92,7 +122,7 @@ export async function importarDesdeEnlace(app, catalogo) {
             { etiqueta: "Estructura", valor: series },
             { etiqueta: "Tiempos", valor: d.s?.[2] === "repeticiones" ? `${d.s[3] ?? 12} repeticiones` : `${d.w}/${d.r} s` },
             ...(disponibles < total
-                ? [{ etiqueta: "Ejercicios que no tienes", valor: `${total - disponibles} (se saltarán)`, ojo: true }]
+                ? [{ etiqueta: "Aún no los tienes", valor: `${total - disponibles} ${total - disponibles === 1 ? "ejercicio" : "ejercicios"}. Saldrán al entrar con tu cuenta en Ajustes`, ojo: true }]
                 : []),
         ],
         aceptar: "Guardar en Planes",

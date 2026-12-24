@@ -1,3 +1,4 @@
+import { cargarCatalogo } from "./data/seed/cargar-catalogo.js";
 import { abrirDb } from "./data/datasources/indexeddb.js";
 import { CatalogoEjercicioRepository } from "./data/repositories/ejercicio-repository-catalogo.js";
 import { PlanGuardadoRepositoryIdb } from "./data/repositories/plan-guardado-repository-idb.js";
@@ -56,7 +57,7 @@ export async function crearApp(): Promise<App> {
   const sesiones = new SesionRepositoryIdb(db);
   const planes = new PlanGuardadoRepositoryIdb(db);
 
-  const planesStore = new PlanesStore(planes);
+  const planesStore = new PlanesStore(planes, () => cargarCatalogo().map((e) => e.id));
   const sync = new SyncService({
     usuarios,
     sesiones,

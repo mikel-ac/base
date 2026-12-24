@@ -13,6 +13,7 @@ import { calcularMetricas } from "../domain/usecases/calcular-metricas.js";
 import { impactoDeVariante } from "../domain/usecases/filtros.js";
 import { generarSesion, numEjerciciosPara } from "../domain/usecases/generar-sesion.js";
 import { patronDominante, sugerirHoy } from "../domain/usecases/sugerir-hoy.js";
+import { codificarPlan, codigoEjercicio, descodificarPlan, resolverCodigo } from "../domain/usecases/codigo-plan.js";
 import { crearRngConSemilla } from "../core/util.js";
 import { crearRunner, reducirRunner, type RunnerState } from "../state/runner.js";
 
@@ -300,6 +301,27 @@ for (const enfoqueId of ["cuerpo_entero", "pierna_gluteo", "tren_superior", "tir
       comprobar(p.length === esperado, `series completas ${enfoqueId} ${minutos}min ${w}/${r}: ${esperado} huecos (hay ${p.length})`);
     }
   }
+}
+
+// ---- Enlaces cortos: ida y vuelta ----
+{
+  const ids = catalogo.map((e) => e.id);
+  comprobar(codigoEjercicio("user_r3_pierna_recta").length === 3, "código de 3 letras");
+  const L = (a: string[]) => a.map((ejercicioId, i) => ({ lineaId: String(i), ejercicioId }));
+  for (const nombre of ["Rodilla fuerte", "2 · Pierna y glúteo", "Mañana - 10' 💪", "4 · Espalda, bíceps y lumbar", "Ñu"]) {
+    for (const circuito of [undefined, { vueltas: 3, descansoVueltaSec: 60, modo: "tiempo" as const }, { vueltas: 2, descansoVueltaSec: 0, modo: "repeticiones" as const, repeticiones: 15 }]) {
+      const f = { workSec: 40, restSec: 20, calentamiento: circuito ? L(ids.slice(0, 4)) : [], principal: L([...ids.slice(5, 14), "ajeno"]), ...(circuito ? { circuito } : {}) };
+      const cod = codificarPlan(nombre, f, ids)!;
+      comprobar(!!cod && /^[\w.~-]+$/.test(cod), `enlace corto limpio: ${cod}`);
+      const d = descodificarPlan(cod, ids)!;
+      comprobar(d.nombre === nombre, `nombre "${nombre}" vuelve igual (${d.nombre})`);
+      comprobar(JSON.stringify(d.calentamiento) === JSON.stringify(f.calentamiento.map((x) => x.ejercicioId)), "calentamiento igual");
+      comprobar(d.principal.slice(0, 9).every((x, i) => x === f.principal[i]!.ejercicioId), "ejercicios iguales");
+      comprobar(resolverCodigo(d.principal[9]!, [...ids, "ajeno"]) === "ajeno", "lo que falta se enlaza después");
+      comprobar(JSON.stringify(d.circuito) === JSON.stringify(circuito), "series iguales");
+    }
+  }
+  for (const malo of ["", "a", "a.b.c.d", "a.40-20.0.", "a.40-20.0.ab", "a.9999-1.0.abc"]) comprobar(descodificarPlan(malo, ids) === null, `enlace roto: ${malo}`);
 }
 
 console.log(`OK · ${pruebas} comprobaciones pasadas.`);
